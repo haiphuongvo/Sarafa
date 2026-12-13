@@ -1,1417 +1,2253 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="SARA Ops" />
-  <title>SARA Ops — Điều phối Vận hành Khách sạn & Resort</title>
-
-  <link rel="manifest" id="pwa-manifest" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
+  <title>SARAFA — Service & Request Automation</title>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #0f766e;
+      --primary-hover: #0d655e;
+      --primary-soft: rgba(15, 118, 110, 0.12);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.12);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.12);
+      --info: #2563eb;
+      --info-soft: rgba(37, 99, 235, 0.12);
+      --ok: #16a34a;
+      --ok-soft: rgba(22, 163, 74, 0.12);
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; }
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #f1f5f9;
-      color: #0f172a;
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
       -webkit-tap-highlight-color: transparent;
-      padding-bottom: env(safe-area-inset-bottom);
     }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    .tap-btn { min-height: 44px; transition: transform 0.08s ease, box-shadow 0.15s ease; }
-    .tap-btn:active { transform: scale(0.97); }
-    @keyframes escalate-pulse {
-      0%, 100% { border-color: #dc2626; box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35); }
-      50% { border-color: #ef4444; box-shadow: 0 0 0 5px rgba(220, 38, 38, 0); }
+
+    /* Login & Force Password Change Overlay */
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #0f172a 0%, #134e4a 100%);
     }
-    .escalated-card {
-      background-color: #fef2f2 !important;
-      border: 2px solid #dc2626 !important;
-      animation: escalate-pulse 1.8s infinite;
+    .login-card {
+      width: 100%;
+      max-width: 420px;
+      background: var(--surface);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.25);
     }
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      letter-spacing: 0.04em;
+    }
+    .login-title {
+      margin: 14px 0 6px;
+      font-size: 24px;
+      font-weight: 800;
+    }
+    .login-sub {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .policy-list {
+      margin: 8px 0 14px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px 10px;
+    }
+    .policy-item { color: var(--muted); font-weight: 600; }
+    .policy-item.ok { color: var(--ok); }
+
+    /* Header */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .logo-title {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--primary);
+      letter-spacing: -0.02em;
+      margin: 0;
+    }
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+    .sync-pill.syncing {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+    .sync-pill.error {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .user-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .dept-tag {
+      background: var(--primary);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 18px 18px 96px;
+    }
+
+    /* Filter Bars */
+    .filter-section {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .filter-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      min-width: 95px;
+    }
+
+    /* Unified Large Pills for Status & Departments */
+    .pill-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .nav-pill {
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    .nav-pill:hover {
+      border-color: var(--primary);
+      background: var(--surface-2);
+    }
+    .nav-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    .nav-pill .count-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.08);
+      color: inherit;
+    }
+    .nav-pill.active .count-badge {
+      background: rgba(255, 255, 255, 0.24);
+      color: #ffffff;
+    }
+    .nav-pill.archive-pill.active {
+      background: #475569;
+      border-color: #475569;
+    }
+
+    /* Search & Priority Filter */
+    .controls-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .search-box {
+      flex: 1;
+      min-width: 220px;
+      max-width: 420px;
+      position: relative;
+    }
+    .input, .select, .textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+    }
+
+    /* Ticket Grid */
+    .ticket-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+      gap: 14px;
+    }
+    .ticket-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+      position: relative;
+    }
+    .ticket-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+    .ticket-card.is-priority {
+      border-top: 3px solid var(--warn);
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .ticket-id {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .badge-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .badge-dept { background: var(--info-soft); color: var(--info); }
+    .badge-new { background: var(--warn-soft); color: var(--warn); }
+    .badge-onprocess { background: var(--info-soft); color: var(--info); }
+    .badge-closed { background: var(--ok-soft); color: var(--ok); }
+    .badge-priority-flag { background: #fef3c7; color: #b45309; }
+
+    .room-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+    }
+    .room-num {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .room-meta {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .ticket-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .ticket-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .card-thumb {
+      width: 100%;
+      max-height: 140px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: auto;
+    }
+
+    /* Action Buttons */
+    .btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-accept {
+      background: var(--info);
+      border-color: var(--info);
+      color: #fff;
+    }
+    .btn-accept:hover { background: #1d4ed8; }
+    .btn-close-ticket {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #fff;
+    }
+    .btn-close-ticket:hover { background: #15803d; }
+
+    /* Bottom-Right Floating Create Request Button */
+    .fab-create {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      height: 52px;
+      padding: 0 22px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #ffffff;
+      border: none;
+      font-size: 15px;
+      font-weight: 800;
+      box-shadow: 0 10px 25px rgba(15, 118, 110, 0.35);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 40;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+    .fab-create:hover {
+      background: var(--primary-hover);
+      transform: translateY(-2px);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.25);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .modal-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .close-x {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 540px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      position: relative;
+    }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    /* Photo Upload Box */
+    .upload-box {
+      border: 1.5px dashed var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .upload-preview-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .upload-preview-img {
+      width: 72px;
+      height: 72px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    /* Searchable Autocomplete Dropdown */
+    .autocomplete-list {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      margin-top: 4px;
+      max-height: 200px;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14);
+      z-index: 80;
+      display: none;
+    }
+    .autocomplete-list.open { display: block; }
+    .autocomplete-item {
+      padding: 9px 12px;
+      font-size: 13px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .autocomplete-item:hover {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-weight: 600;
+    }
+    .autocomplete-empty {
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Detail Chat & Status Controls */
+    .detail-meta {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 13px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .assign-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .status-action-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    .msg-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 10px;
+    }
+    .msg-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+    }
+    .msg-item.system {
+      background: #f1f5f9;
+      color: var(--muted);
+      font-style: italic;
+      font-size: 12px;
+    }
+    .msg-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+      font-weight: 700;
+    }
+    .msg-img {
+      margin-top: 6px;
+      max-width: 100%;
+      max-height: 180px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+    .hidden { display: none !important; }
   </style>
 </head>
-<body class="antialiased select-none">
+<body>
 
-  <!-- ==================== LOGIN SCREEN ==================== -->
-  <div id="loginScreen" class="fixed inset-0 z-50 bg-slate-900 text-white flex flex-col justify-between p-5 overflow-y-auto">
-    <div class="max-w-md w-full mx-auto mt-4">
-      <div class="flex items-center gap-3 mb-2">
-        <div class="w-11 h-11 rounded-2xl bg-indigo-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
-          <i data-lucide="concierge-bell" class="w-6 h-6 text-white"></i>
-        </div>
-        <div>
-          <h1 class="text-xl font-bold tracking-tight">SARA Ops Hub</h1>
-          <p class="text-xs text-slate-400">Hospitality Service Dispatch & Escalation</p>
-        </div>
+  <!-- LOGIN VIEW (Always starts here before entering app) -->
+  <div id="loginScreen" class="login-screen">
+    <div id="loginCard" class="login-card">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <span class="brand-badge">SARAFA • RESORT DISPATCH</span>
+        <span id="loginSyncBadge" class="sync-pill">● Ready</span>
       </div>
-
-      <div class="mt-6 bg-slate-800/90 border border-slate-700 rounded-2xl p-5 shadow-xl">
-        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 text-center">Đăng nhập bằng Mã PIN (4 số)</label>
-        <div class="flex justify-center gap-3 my-3.5" id="pinDots">
-          <div class="w-4 h-4 rounded-full border-2 border-slate-500"></div>
-          <div class="w-4 h-4 rounded-full border-2 border-slate-500"></div>
-          <div class="w-4 h-4 rounded-full border-2 border-slate-500"></div>
-          <div class="w-4 h-4 rounded-full border-2 border-slate-500"></div>
-        </div>
-        <p id="loginError" class="text-center text-xs text-rose-400 h-4 mb-2"></p>
-
-        <!-- Keypad -->
-        <div class="grid grid-cols-3 gap-2.5 max-w-xs mx-auto">
-          <button onclick="enterPin('1')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">1</button>
-          <button onclick="enterPin('2')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">2</button>
-          <button onclick="enterPin('3')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">3</button>
-          <button onclick="enterPin('4')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">4</button>
-          <button onclick="enterPin('5')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">5</button>
-          <button onclick="enterPin('6')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">6</button>
-          <button onclick="enterPin('7')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">7</button>
-          <button onclick="enterPin('8')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">8</button>
-          <button onclick="enterPin('9')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">9</button>
-          <button onclick="clearPin()" class="tap-btn bg-slate-800 text-slate-400 rounded-xl py-3 text-xs font-medium">XÓA</button>
-          <button onclick="enterPin('0')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">0</button>
-          <button onclick="submitPin()" class="tap-btn bg-indigo-600 hover:bg-indigo-500 rounded-xl py-3 text-xs font-bold">VÀO</button>
-        </div>
-
-        <!-- Quick Role Login -->
-        <div class="mt-4 pt-4 border-t border-slate-700/80">
-          <p class="text-[11px] text-slate-400 mb-2 text-center">Đăng nhập nhanh theo cấp bậc:</p>
-          <div class="flex flex-wrap justify-center gap-1.5">
-            <button onclick="quickLogin('1111')" class="px-2.5 py-1.5 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-500/30 text-xs font-medium">1111 • GM</button>
-            <button onclick="quickLogin('2222')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-medium">2222 • Duty Mgr</button>
-            <button onclick="quickLogin('3333')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-medium">3333 • HOD ENG</button>
-            <button onclick="quickLogin('6666')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-medium">6666 • Staff HK</button>
-            <button onclick="quickLogin('7777')" class="px-2.5 py-1.5 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-medium">7777 • Staff FO</button>
-          </div>
-        </div>
+      <h1 class="login-title">Staff Sign In</h1>
+      <p class="login-sub">Sign in using your UserID and PIN / password from the SARAFA Users sheet.</p>
+      <div class="form-group" style="margin-bottom: 12px;">
+        <label class="form-label" for="userIdInput">User ID</label>
+        <input id="userIdInput" class="input" type="text" autocomplete="username" placeholder="e.g. Annguyen, Binhtran, Lanngo..." />
       </div>
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label" for="pinInput">PIN / Password</label>
+        <input id="pinInput" class="input" type="password" autocomplete="current-password" placeholder="Enter your PIN or password" />
+      </div>
+      <button id="loginBtn" class="btn btn-primary" style="width: 100%; height: 42px; font-size: 14px;">Sign In</button>
+      <p id="loginError" style="color: var(--danger); font-size: 12px; margin-top: 10px; display: none;"></p>
     </div>
 
-    <div class="max-w-md w-full mx-auto text-center text-xs text-slate-400 mt-4">
-      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px]">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Đã kết nối Google Sheets SARA
-      </span>
+    <!-- FORCE PASSWORD CHANGE CARD (Required immediately on first login) -->
+    <div id="forceChangeCard" class="login-card hidden">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <span class="brand-badge" style="background: var(--warn-soft); color: var(--warn);">FIRST LOGIN SECURITY</span>
+      </div>
+      <h1 class="login-title">Change Password</h1>
+      <p id="forceChangeSub" class="login-sub">You must set a new password immediately after your first sign-in.</p>
+
+      <div class="form-group" style="margin-bottom: 12px;">
+        <label class="form-label" for="newPassInput">New Password</label>
+        <input id="newPassInput" class="input" type="password" autocomplete="new-password" placeholder="8 chars: A-Z, a-z, 0-9, special char" />
+      </div>
+
+      <div class="policy-list">
+        <span id="ruleLen" class="policy-item">• 8 characters</span>
+        <span id="ruleUpper" class="policy-item">• Uppercase (A-Z)</span>
+        <span id="ruleLower" class="policy-item">• Lowercase (a-z)</span>
+        <span id="ruleNum" class="policy-item">• Number (0-9)</span>
+        <span id="ruleSpecial" class="policy-item" style="grid-column: 1 / -1;">• Special char (!@#$%^&amp;*...)</span>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 16px;">
+        <label class="form-label" for="confirmPassInput">Confirm New Password</label>
+        <input id="confirmPassInput" class="input" type="password" autocomplete="new-password" placeholder="Re-enter new password" />
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <button id="cancelFirstLoginBtn" class="btn" style="height: 42px;" type="button">Sign Out</button>
+        <button id="saveFirstPassBtn" class="btn btn-primary" style="flex: 1; height: 42px; font-size: 14px;" type="button">Save &amp; Continue</button>
+      </div>
+      <p id="forceChangeError" style="color: var(--danger); font-size: 12px; margin-top: 10px; display: none;"></p>
     </div>
   </div>
 
-  <!-- ==================== MAIN APP SHELL ==================== -->
-  <div id="appShell" class="hidden min-h-screen flex flex-col pb-20">
-    <!-- Top Header -->
-    <header class="sticky top-0 z-30 bg-slate-900 text-white px-4 py-3 shadow-md">
-      <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-indigo-500 flex items-center justify-center shrink-0">
-            <i data-lucide="concierge-bell" class="w-5 h-5"></i>
-          </div>
-          <div class="min-w-0">
-            <div class="flex items-center gap-1.5">
-              <select id="propertySelector" onchange="switchProperty(this.value)" class="bg-slate-800 text-white text-xs font-semibold rounded-lg px-2 py-1 border border-slate-700 focus:outline-none truncate max-w-[190px] sm:max-w-xs">
-                <option value="RESORT-01">Grand Ocean Resort (250P)</option>
-              </select>
-              <span id="syncIndicator" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0" title="Đã đồng bộ Google Sheets"></span>
-            </div>
-            <p id="currentUserLabel" class="text-[11px] text-slate-300 truncate mt-0.5">Đang tải...</p>
-          </div>
+  <!-- MAIN APP VIEW -->
+  <div id="appShell" class="hidden">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 class="logo-title">SARAFA</h1>
+        <select id="propertySelect" class="select" style="width: auto; height: 34px; padding: 0 10px; font-size: 13px; font-weight: 700;"></select>
+        <span id="syncStatus" class="sync-pill">● Live Sync</span>
+      </div>
+      <div class="topbar-right">
+        <button id="refreshBtn" class="btn" title="Sync Users, Rooms, Requirements & Tickets">↻ Sync Now</button>
+        <div class="user-chip">
+          <span id="currentUserName">User</span>
+          <span id="currentUserRole" class="badge badge-dept">Lv.1</span>
+          <span id="currentUserDept" class="dept-tag">ALL</span>
         </div>
-
-        <div class="flex items-center gap-1.5 shrink-0">
-          <button onclick="requestPushPermission()" id="pushBtn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 relative" title="Thông báo">
-            <i data-lucide="bell" class="w-4 h-4"></i>
-            <span id="overdueBadgeCount" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-[10px] font-bold flex items-center justify-center">0</span>
-          </button>
-          <button onclick="syncWithBackend(true)" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300" title="Đồng bộ Google Sheets">
-            <i data-lucide="refresh-cw" class="w-4 h-4" id="syncIcon"></i>
-          </button>
-          <button onclick="logout()" class="p-2 rounded-xl bg-slate-800 hover:bg-rose-900/60 text-slate-300" title="Đăng xuất">
-            <i data-lucide="log-out" class="w-4 h-4"></i>
-          </button>
-        </div>
+        <button id="logoutBtn" class="btn">Sign Out</button>
       </div>
     </header>
 
-    <!-- Main Content Container -->
-    <main class="flex-1 max-w-5xl w-full mx-auto px-4 pt-4">
-
-      <!-- ==================== TAB 1: 4 MAIN DEPARTMENT TILES & TICKETS ==================== -->
-      <section id="tab-tickets" class="space-y-4">
-        
-        <!-- 4 MAIN TILES: FO (with Bell sub-branch), HK, ENG, FB -->
-        <div>
-          <div class="flex items-center justify-between mb-2">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Chọn bộ phận để tạo Ticket nhanh</h2>
-            <span id="syncStatusText" class="text-[11px] text-slate-400">Live Google Sheets</span>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <!-- TILE 1: FO (+ Bell sub-branch) -->
-            <div onclick="openCreateTicketForDept('FO', '')" class="tap-btn cursor-pointer bg-gradient-to-br from-indigo-600 to-indigo-700 text-white rounded-2xl p-3.5 shadow-md shadow-indigo-600/20 flex flex-col justify-between relative overflow-hidden">
-              <div class="flex items-start justify-between">
-                <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
-                  <i data-lucide="concierge-bell" class="w-5 h-5"></i>
-                </div>
-                <span id="tile-count-FO" class="text-2xl font-extrabold leading-none">0</span>
-              </div>
-              <div class="mt-3">
-                <div class="text-sm font-bold">FO • Tiền sảnh</div>
-                <div class="text-[11px] text-indigo-100 mt-0.5 flex items-center justify-between">
-                  <span>Bấm tạo ticket FO</span>
-                  <button type="button" onclick="event.stopPropagation(); openCreateTicketForDept('FO', 'Bell')" class="px-2 py-0.5 rounded-md bg-white text-indigo-700 font-bold text-[10px] shadow-xs hover:bg-indigo-50">
-                    + Bell (<span id="tile-count-BELL">0</span>)
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <!-- TILE 2: HK (Housekeeping - NO AC) -->
-            <div onclick="openCreateTicketForDept('HK', '')" class="tap-btn cursor-pointer bg-gradient-to-br from-emerald-600 to-emerald-700 text-white rounded-2xl p-3.5 shadow-md shadow-emerald-600/20 flex flex-col justify-between">
-              <div class="flex items-start justify-between">
-                <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
-                  <i data-lucide="sparkles" class="w-5 h-5"></i>
-                </div>
-                <span id="tile-count-HK" class="text-2xl font-extrabold leading-none">0</span>
-              </div>
-              <div class="mt-3">
-                <div class="text-sm font-bold">HK • Buồng phòng</div>
-                <div class="text-[11px] text-emerald-100 mt-0.5">Dọn phòng, khăn, amenity</div>
-              </div>
-            </div>
-
-            <!-- TILE 3: ENG (Engineering - AC, Leaking, Power...) -->
-            <div onclick="openCreateTicketForDept('ENG', '')" class="tap-btn cursor-pointer bg-gradient-to-br from-sky-600 to-sky-700 text-white rounded-2xl p-3.5 shadow-md shadow-sky-600/20 flex flex-col justify-between">
-              <div class="flex items-start justify-between">
-                <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
-                  <i data-lucide="wrench" class="w-5 h-5"></i>
-                </div>
-                <span id="tile-count-ENG" class="text-2xl font-extrabold leading-none">0</span>
-              </div>
-              <div class="mt-3">
-                <div class="text-sm font-bold">ENG • Kỹ thuật</div>
-                <div class="text-[11px] text-sky-100 mt-0.5">AC, leaking, điện nước...</div>
-              </div>
-            </div>
-
-            <!-- TILE 4: FB (Food & Beverage) -->
-            <div onclick="openCreateTicketForDept('FB', '')" class="tap-btn cursor-pointer bg-gradient-to-br from-amber-500 to-orange-600 text-white rounded-2xl p-3.5 shadow-md shadow-orange-600/20 flex flex-col justify-between">
-              <div class="flex items-start justify-between">
-                <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
-                  <i data-lucide="utensils" class="w-5 h-5"></i>
-                </div>
-                <span id="tile-count-FB" class="text-2xl font-extrabold leading-none">0</span>
-              </div>
-              <div class="mt-3">
-                <div class="text-sm font-bold">F&B • Nhà hàng</div>
-                <div class="text-[11px] text-orange-100 mt-0.5">Room service, setup, minibar</div>
-              </div>
-            </div>
-          </div>
+    <main class="container">
+      <!-- Filter Rows -->
+      <section class="filter-section">
+        <!-- Status Pills: New (unaccepted), On process (accepted), and closed -->
+        <div class="filter-row">
+          <span class="filter-label">Status</span>
+          <div id="statusFilterGroup" class="pill-group"></div>
         </div>
 
-        <!-- Escalation & Status Filter Bar -->
-        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-          <button onclick="setDeptFilter('ALL')" data-dept="ALL" class="dept-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white shrink-0">Tất cả (<span id="chip-all">0</span>)</button>
-          <button onclick="setDeptFilter('ESCALATED')" data-dept="ESCALATED" class="dept-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 border border-rose-200 shrink-0">🚨 Escalated (<span id="chip-esc">0</span>)</button>
-          <button onclick="setDeptFilter('FO')" data-dept="FO" class="dept-chip px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 shrink-0">FO & Bell</button>
-          <button onclick="setDeptFilter('HK')" data-dept="HK" class="dept-chip px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 shrink-0">HK</button>
-          <button onclick="setDeptFilter('ENG')" data-dept="ENG" class="dept-chip px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 shrink-0">ENG</button>
-          <button onclick="setDeptFilter('FB')" data-dept="FB" class="dept-chip px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 shrink-0">F&B</button>
-          <button onclick="setDeptFilter('RESOLVED')" data-dept="RESOLVED" class="dept-chip px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 shrink-0">Đã xong</button>
-        </div>
-
-        <!-- Search + Export Action Bar -->
-        <div class="flex gap-2">
-          <div class="relative flex-1">
-            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
-            <input id="ticketSearch" oninput="renderTickets()" type="text" placeholder="Tìm phòng, vị trí, yêu cầu, mã ticket..." class="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500" />
-          </div>
-          <button onclick="exportTicketsExcel()" class="tap-btn px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 shadow-xs">
-            <i data-lucide="download" class="w-4 h-4"></i> Xuất Excel
-          </button>
-        </div>
-
-        <!-- Ticket Feed -->
-        <div id="ticketList" class="space-y-2.5 pb-6"></div>
-      </section>
-
-      <!-- ==================== TAB 2: ROOMS & PMS SYNC ==================== -->
-      <section id="tab-rooms" class="hidden space-y-4">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base font-bold text-slate-800">Danh sách Phòng & Đồng bộ OPERA PMS</h2>
-            <p class="text-xs text-slate-500">Import file .xml, .txt, .xlsx, .csv từ PMS để cập nhật trạng thái phòng</p>
-          </div>
-          <label class="tap-btn cursor-pointer px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs">
-            <i data-lucide="upload-cloud" class="w-4 h-4"></i> Import PMS (XML/TXT/XLSX)
-            <input type="file" id="pmsFileInput" accept=".xml,.txt,.xlsx,.xls,.csv" onchange="handlePMSFileUpload(event)" class="hidden" />
-          </label>
-        </div>
-        <div id="roomGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
-      </section>
-
-      <!-- ==================== TAB 3: DASHBOARD & ESCALATION ==================== -->
-      <section id="tab-dashboard" class="hidden space-y-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-base font-bold text-slate-800">Thống kê & Lịch sử Escalation (15p/cấp)</h2>
-            <p class="text-xs text-slate-500">Nhân viên → (+15p) Duty Manager → (+15p) HOD → (+15p) GM</p>
-          </div>
-          <button onclick="exportTicketsExcel()" class="tap-btn px-3 py-2 bg-slate-900 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5">
-            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Xuất Báo cáo
-          </button>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-            <h3 class="text-xs font-bold uppercase text-slate-500 mb-3">Số lượng Ticket theo Bộ phận</h3>
-            <canvas id="deptChart" height="200"></canvas>
-          </div>
-          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-            <h3 class="text-xs font-bold uppercase text-slate-500 mb-3">Tình trạng SLA & Vượt cấp</h3>
-            <canvas id="slaChart" height="200"></canvas>
-          </div>
-        </div>
-
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="text-sm font-bold text-slate-800">Nhật ký Leo thang Tự động (Escalation Logs)</h3>
-            <button onclick="runManualEscalationCheck()" class="text-xs text-indigo-600 font-semibold hover:underline">Quét SLA ngay</button>
-          </div>
-          <div id="escalationLogList" class="divide-y divide-slate-100 text-xs"></div>
+        <!-- Department Pills -->
+        <div class="filter-row">
+          <span class="filter-label">Department</span>
+          <div id="deptFilterGroup" class="pill-group"></div>
         </div>
       </section>
 
-      <!-- ==================== TAB 4: SETTINGS & GOOGLE SHEET ==================== -->
-      <section id="tab-settings" class="hidden space-y-4">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
-          <h2 class="text-base font-bold text-slate-800">Kết nối Google Sheets & Apps Script</h2>
-          <p class="text-xs text-slate-500">WebApp đã được cấu hình sẵn URL Apps Script của bạn để lưu trực tiếp mọi ticket vào Google Sheets.</p>
-          <input id="gasUrlInput" type="url" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs font-mono bg-slate-50" />
-          <div class="flex flex-wrap gap-2">
-            <button onclick="saveGasUrl()" class="tap-btn px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold">Cập nhật & Đồng bộ</button>
-            <a href="https://docs.google.com/spreadsheets/d/1jZ70sT7RBUoKGcX3OHhubZDi1GjKLZoek80x1aBR20o/edit?gid=1380196351#gid=1380196351" target="_blank" class="tap-btn px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5">
-              <i data-lucide="external-link" class="w-4 h-4"></i> Mở File Google Sheets
-            </a>
-          </div>
+      <!-- Search & Priority Filter -->
+      <div class="controls-bar">
+        <div class="search-box">
+          <input id="searchInput" class="input" type="text" placeholder="Search room, ticket ID, requirement, or title..." />
         </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <select id="priorityFilter" class="select" style="width: auto; height: 38px; font-size: 13px; font-weight: 600;">
+            <option value="ALL">All Requests</option>
+            <option value="PRIORITY">★ Priority Only</option>
+            <option value="STANDARD">Standard Only</option>
+          </select>
+        </div>
+      </div>
 
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
-          <h3 class="text-sm font-bold text-slate-800 mb-2">Quy tắc Leo thang (Escalation) & Phân quyền</h3>
-          <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4">
-            <li><strong>0 – 15 phút đầu:</strong> Giao cho <strong>Nhân viên bộ phận</strong> nhận việc và xử lý.</li>
-            <li><strong>Sau 15 phút chưa xong:</strong> Chuyển màu <strong>ĐỎ</strong>, tự động escalate lên <strong>Duty Manager (DM)</strong>.</li>
-            <li><strong>Sau 30 phút (+15p tiếp):</strong> Tiếp tục escalate lên <strong>Trưởng bộ phận (HOD)</strong>.</li>
-            <li><strong>Sau 45 phút (+15p tiếp):</strong> Escalate lên cấp cao nhất <strong>General Manager (GM)</strong>.</li>
-          </ul>
-        </div>
-      </section>
+      <!-- Ticket List -->
+      <div id="ticketGrid" class="ticket-grid"></div>
     </main>
 
-    <!-- Bottom Navigation Bar -->
-    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 flex justify-around items-center">
-      <button onclick="switchTab('tickets')" data-tab="tickets" class="nav-btn flex flex-col items-center py-1 px-3 text-indigo-600">
-        <i data-lucide="layout-grid" class="w-5 h-5"></i>
-        <span class="text-[10px] font-semibold mt-0.5">4 Bộ phận</span>
-      </button>
-      <button onclick="switchTab('rooms')" data-tab="rooms" class="nav-btn flex flex-col items-center py-1 px-3 text-slate-400">
-        <i data-lucide="bed-double" class="w-5 h-5"></i>
-        <span class="text-[10px] font-medium mt-0.5">Phòng / PMS</span>
-      </button>
-      <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex flex-col items-center py-1 px-3 text-slate-400">
-        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
-        <span class="text-[10px] font-medium mt-0.5">Báo cáo SLA</span>
-      </button>
-      <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn flex flex-col items-center py-1 px-3 text-slate-400">
-        <i data-lucide="settings" class="w-5 h-5"></i>
-        <span class="text-[10px] font-medium mt-0.5">Cấu hình</span>
-      </button>
-    </nav>
+    <!-- Bottom-Right Floating Create Request Button -->
+    <button id="openCreateBtn" class="fab-create">+ Create Request</button>
   </div>
 
-  <!-- ==================== MODAL: CREATE TICKET (DEPARTMENT SPECIFIC) ==================== -->
-  <div id="newTicketModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto space-y-3.5 shadow-2xl">
-      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <div>
-          <span id="modalDeptBadge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">BỘ PHẬN</span>
-          <h3 id="modalDeptTitle" class="text-base font-bold text-slate-900 mt-0.5">Tạo Ticket Yêu cầu</h3>
-        </div>
-        <button onclick="closeModal('newTicketModal')" class="p-1.5 rounded-lg bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+  <!-- CREATE TICKET MODAL -->
+  <div id="createModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="modal-title">Create Service Request</h2>
+        <button class="close-x" onclick="closeModal('createModal')">✕</button>
       </div>
 
-      <!-- 1. Bộ phận được yêu cầu (Locked or selectable, with Bell sub-branch if FO) -->
-      <div class="grid grid-cols-2 gap-3">
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Bộ phận được yêu cầu *</label>
-          <select id="ntDept" onchange="onModalDeptChange(this.value)" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold bg-white">
-            <option value="FO">FO (Tiền sảnh)</option>
-            <option value="HK">HK (Buồng phòng)</option>
-            <option value="ENG">ENG (Kỹ thuật)</option>
-            <option value="FB">F&B (Nhà hàng)</option>
-          </select>
+      <form id="createTicketForm" class="form-grid" autocomplete="off">
+        <!-- Department -->
+        <div class="form-group">
+          <label class="form-label" for="createDept">Department *</label>
+          <select id="createDept" class="select" required></select>
         </div>
 
-        <div id="subDeptWrapper" class="hidden">
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Nhánh trong FO</label>
-          <select id="ntSubDept" onchange="populateCategoryOptions('FO', this.value)" class="w-full px-3 py-2.5 border border-indigo-300 rounded-xl text-sm font-semibold bg-indigo-50 text-indigo-900">
-            <option value="">FO Chung (Lễ tân / Concierge)</option>
-            <option value="Bell">Bell (Hành lý / Buggy / Đón tiễn)</option>
-          </select>
+        <!-- Assign Staff by Selected Department -->
+        <div class="form-group">
+          <label class="form-label" for="createAssignee">Assign Staff (Optional)</label>
+          <select id="createAssignee" class="select"></select>
         </div>
 
-        <div id="locationWrapper">
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Vị trí / Số phòng *</label>
-          <input id="ntLocation" type="text" placeholder="VD: Phòng 101, Villa 12, Lobby..." class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold" />
+        <!-- Searchable Room Number -->
+        <div class="form-group">
+          <label class="form-label" for="roomSearchInput">Room Number *</label>
+          <input id="roomSearchInput" class="input" type="text" placeholder="Type e.g. 52 to filter rooms..." required />
+          <div id="roomDropdown" class="autocomplete-list"></div>
         </div>
-      </div>
 
-      <!-- 2. Yêu cầu (Strict per-department catalog — HK never has AC!) -->
-      <div>
-        <label class="block text-xs font-semibold text-slate-600 mb-1">Yêu cầu cụ thể *</label>
-        <select id="ntCategory" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-medium bg-white"></select>
-      </div>
+        <!-- Searchable Requirement Dropdown by Department -->
+        <div class="form-group">
+          <label class="form-label" for="reqSearchInput">Requirement *</label>
+          <input id="reqSearchInput" class="input" type="text" placeholder="Select or type requirement..." required />
+          <div id="reqDropdown" class="autocomplete-list"></div>
+        </div>
 
-      <!-- 3. Chi tiết -->
-      <div>
-        <label class="block text-xs font-semibold text-slate-600 mb-1">Chi tiết yêu cầu *</label>
-        <textarea id="ntDetail" rows="2" placeholder="Mô tả chi tiết tình trạng hoặc nội dung cần xử lý..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"></textarea>
-      </div>
+        <!-- Title -->
+        <div class="form-group full">
+          <label class="form-label" for="createTitle">Request Summary / Title *</label>
+          <input id="createTitle" class="input" type="text" placeholder="Auto-filled from requirement or enter custom summary" required />
+        </div>
 
-      <!-- 4. Remark -->
-      <div>
-        <label class="block text-xs font-semibold text-slate-600 mb-1">Remark (Ghi chú thêm / Lưu ý khách)</label>
-        <input id="ntRemark" type="text" placeholder="VD: Khách VIP1, khách đang ở trong phòng, cần gấp..." class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm" />
-      </div>
+        <!-- Description -->
+        <div class="form-group full">
+          <label class="form-label" for="createDesc">Notes / Details</label>
+          <textarea id="createDesc" class="textarea" rows="3" placeholder="Additional guest notes or instructions..."></textarea>
+        </div>
 
-      <!-- 5. Update ảnh (Optional) -->
-      <div>
-        <label class="block text-xs font-semibold text-slate-600 mb-1">Đính kèm ảnh hiện trường (Tùy chọn)</label>
-        <div class="flex items-center gap-3">
-          <label class="tap-btn cursor-pointer px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 border border-slate-200">
-            <i data-lucide="camera" class="w-4 h-4"></i> Chụp / Chọn ảnh
-            <input type="file" id="ntPhotoInput" accept="image/*" capture="environment" onchange="handleNewTicketPhoto(event)" class="hidden" />
-          </label>
-          <div id="ntPhotoPreviewBox" class="hidden flex items-center gap-2">
-            <img id="ntPhotoPreview" src="" class="w-11 h-11 rounded-lg object-cover border border-slate-300" />
-            <button type="button" onclick="clearNewTicketPhoto()" class="text-xs text-rose-600 font-semibold">Xóa</button>
+        <!-- Upload Photo -->
+        <div class="form-group full">
+          <label class="form-label">Photo Attachment (Optional)</label>
+          <div class="upload-box">
+            <input id="createPhotoInput" type="file" accept="image/*" style="display: none;" />
+            <button type="button" id="btnPickPhoto" class="btn">📷 Upload Photo</button>
+            <span id="photoFileName" style="font-size: 12px; color: var(--muted);">No image selected</span>
+          </div>
+          <div id="photoPreviewWrap" class="upload-preview-wrap hidden">
+            <img id="photoPreviewImg" class="upload-preview-img" src="" alt="Preview" />
+            <button type="button" id="btnRemovePhoto" class="btn" style="color: var(--danger);">Remove</button>
           </div>
         </div>
-      </div>
 
-      <button id="submitTicketBtn" onclick="submitNewTicket()" class="w-full tap-btn py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold shadow-lg shadow-indigo-600/20">
-        Gửi Ticket & Lưu lên Google Sheets
-      </button>
+        <!-- Priority Checkbox -->
+        <div class="form-group full" style="flex-direction: row; align-items: center; gap: 8px;">
+          <input id="createPriorityCheck" type="checkbox" style="width: 17px; height: 17px; accent-color: var(--warn);" />
+          <label for="createPriorityCheck" style="font-size: 13.5px; font-weight: 700; cursor: pointer;">Priority</label>
+        </div>
+
+        <div class="form-group full" style="flex-direction: row; justify-content: flex-end; gap: 10px; margin-top: 6px;">
+          <button type="button" class="btn" onclick="closeModal('createModal')">Cancel</button>
+          <button type="submit" id="btnSubmitTicket" class="btn btn-primary">Submit Request</button>
+        </div>
+      </form>
     </div>
   </div>
 
-  <!-- ==================== MODAL: TICKET DETAIL, ACCEPT & CHAT ==================== -->
-  <div id="ticketDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full max-w-xl rounded-t-3xl sm:rounded-2xl flex flex-col max-h-[92vh] shadow-2xl overflow-hidden">
-      <!-- Header (Turns Red when Escalated) -->
-      <div id="tdHeader" class="p-4 bg-slate-900 text-white flex items-start justify-between gap-2 transition-colors">
+  <!-- TICKET DETAIL MODAL -->
+  <div id="detailModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
         <div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <span id="tdId" class="text-xs font-mono bg-black/30 px-2 py-0.5 rounded">TK-1001</span>
-            <span id="tdLocation" class="text-sm font-bold">Vị trí</span>
-            <span id="tdLevelBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400 text-slate-900">Nhân viên</span>
-          </div>
-          <h3 id="tdTitle" class="text-sm font-semibold mt-1">Tiêu đề sự cố</h3>
-          <p id="tdMeta" class="text-[11px] text-white/80 mt-0.5"></p>
+          <span id="detailIdBadge" class="ticket-id">TK-0000</span>
+          <h2 id="detailTitle" class="modal-title" style="margin-top: 2px;">Ticket Title</h2>
         </div>
-        <button onclick="closeModal('ticketDetailModal')" class="p-1.5 rounded-lg bg-black/25 text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button class="close-x" onclick="closeModal('detailModal')">✕</button>
       </div>
 
-      <!-- Ticket Info & Action Bar -->
-      <div class="p-3 bg-slate-50 border-b border-slate-200 space-y-2">
-        <div id="tdDetailsBox" class="text-xs text-slate-700 bg-white p-2.5 rounded-xl border border-slate-200 space-y-1"></div>
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
-            <button id="btnAcceptTicket" onclick="acceptCurrentTicket()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold shadow-2xs">✓ Nhận xử lý</button>
-            <button onclick="changeTicketStatus('RESOLVED')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold shadow-2xs">✓ Hoàn tất</button>
-          </div>
-          <span id="tdTimer" class="text-xs font-mono font-bold text-rose-600">--:--</span>
+      <!-- Status Action Buttons: Accept (New -> On process) before Close (On process -> closed) -->
+      <div class="status-action-bar">
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <span id="detailStatusBadge" class="badge badge-new">New</span>
+          <span id="detailPriorityBadge" class="badge badge-priority-flag hidden">★ PRIORITY</span>
+          <span id="detailSlaNote" style="font-size: 12px; color: var(--muted); font-weight: 600;"></span>
+        </div>
+        <div id="detailActionButtons" style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+          <button id="btnAcceptTicket" class="btn btn-accept" type="button">Accept</button>
+          <button id="btnCloseTicket" class="btn btn-close-ticket" type="button" title="Must Accept ticket before closing">Close</button>
         </div>
       </div>
+      <p id="closeRuleHint" style="font-size: 12px; color: var(--warn); font-weight: 600; margin: -8px 0 12px; display: none;">
+        Task must be Accepted (On process) before it can be Closed.
+      </p>
 
-      <!-- Chat & Log Stream -->
-      <div id="tdChatStream" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-100/80 min-h-[210px]"></div>
-
-      <!-- Image Preview Bar -->
-      <div id="chatImagePreviewBar" class="hidden px-4 py-2 bg-indigo-50 border-t border-indigo-100 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <img id="chatImagePreview" src="" class="w-10 h-10 object-cover rounded-lg border border-indigo-200" />
-          <span class="text-xs text-indigo-800 font-medium">Ảnh đính kèm cập nhật</span>
-        </div>
-        <button onclick="clearChatImage()" class="text-xs text-rose-600 font-semibold">Xóa ảnh</button>
+      <!-- Assign Staff by Ticket Department -->
+      <div id="assignSection" class="assign-box">
+        <label class="form-label" for="detailAssigneeSelect" style="margin: 0; white-space: nowrap;">Assign Staff:</label>
+        <select id="detailAssigneeSelect" class="select" style="flex: 1; min-width: 170px; height: 36px; padding: 0 10px; font-size: 13px;"></select>
+        <button id="btnSaveAssignee" class="btn btn-primary" type="button">Assign</button>
       </div>
 
-      <!-- Chat Input Bar -->
-      <div class="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
-        <label class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer shrink-0" title="Chụp / Chọn ảnh">
-          <i data-lucide="camera" class="w-5 h-5"></i>
-          <input type="file" accept="image/*" capture="environment" onchange="handleChatImageSelect(event)" class="hidden" />
-        </label>
-        <input id="chatInput" type="text" placeholder="Nhập cập nhật tiến độ hoặc trao đổi..." onkeydown="if(event.key==='Enter') sendChatMessage()" class="flex-1 px-3 py-2.5 bg-slate-100 rounded-xl text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500" />
-        <button onclick="sendChatMessage()" class="p-2.5 rounded-xl bg-indigo-600 text-white shrink-0">
-          <i data-lucide="send" class="w-5 h-5"></i>
-        </button>
+      <div id="detailMeta" class="detail-meta"></div>
+
+      <div style="margin-bottom: 14px;">
+        <div class="form-label" style="margin-bottom: 4px;">Description</div>
+        <div id="detailDesc" style="font-size: 13.5px; color: var(--text); background: var(--surface-2); padding: 10px; border-radius: 10px; border: 1px solid var(--border);"></div>
+      </div>
+
+      <div id="detailAttachmentWrap" class="hidden" style="margin-bottom: 14px;">
+        <div class="form-label" style="margin-bottom: 4px;">Attached Photo</div>
+        <a id="detailAttachmentLink" href="#" target="_blank" rel="noopener">
+          <img id="detailAttachmentImg" src="" alt="Ticket Photo" style="max-width: 100%; max-height: 220px; border-radius: 10px; border: 1px solid var(--border); display: block;" />
+        </a>
+      </div>
+
+      <div>
+        <div class="form-label" style="margin-bottom: 6px;">Activity & Updates</div>
+        <div id="detailMessages" class="msg-list"></div>
+        <form id="addMessageForm" style="display: flex; gap: 8px;">
+          <input id="newMessageInput" class="input" type="text" placeholder="Write an update or comment..." required />
+          <button type="submit" class="btn btn-primary">Send</button>
+        </form>
       </div>
     </div>
   </div>
 
-  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
   <script>
-    // 1. Pre-configured User Google Apps Script URL
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyzS_LnPXwdqIbhFd-cVBlzQKvxUT_Sj6FeDXQatPwnAfb-0ib5h87EAGqux0VyhAl_/exec';
+    // =========================================================================
+    // CONFIGURATION: Google Sheet & Apps Script Web App URL
+    // Target Spreadsheet: https://docs.google.com/spreadsheets/d/1jZ70sT7RBUoKGcX3OHhubZDi1GjKLZoek80x1aBR20o/edit?gid=524576860#gid=524576860
+    // =========================================================================
+    const SPREADSHEET_ID = "1jZ70sT7RBUoKGcX3OHhubZDi1GjKLZoek80x1aBR20o";
+    const TICKETS_GID = "1380196351";
+    const APPS_SCRIPT_URL = ""; // Paste deployed Web App URL here (e.g., "https://script.google.com/macros/s/.../exec")
+    const AUTO_SYNC_INTERVAL_MS = 15000;
 
-    // 2. Strict Department Request Catalog (HK has NO AC; ENG has AC, leaking, etc.; FO has Bell sub-branch)
-    const DEPT_CATALOG = {
-      FO: {
-        label: 'FO • Tiền sảnh',
-        badgeClass: 'bg-indigo-100 text-indigo-800',
-        general: [
-          'Check-in / Check-out hỗ trợ tại phòng',
-          'Gia hạn phòng (Extend Stay) / Đổi phòng',
-          'Thanh toán / Hóa đơn / Folio',
-          'Khiếu nại dịch vụ / Guest Feedback',
-          'Đặt xe sân bay / Tour / Concierge',
-          'Khóa thẻ từ / Mất chìa khóa phòng',
-          'Yêu cầu khác (FO)'
-        ],
-        Bell: [
-          'Nhận & Chuyển hành lý Check-in (Luggage Up)',
-          'Lấy hành lý Check-out (Luggage Down)',
-          'Gửi / Trả hành lý kho (Luggage Storage)',
-          'Điều xe Buggy đón / tiễn khách',
-          'Giao bưu phẩm / Hoa / Thư tận phòng',
-          'Hỗ trợ mở cửa / Đón khách sảnh chính'
-        ]
+    // Canonical Department Mapping: use F&B directly (no FB(F&B))
+    const CANONICAL_DEPTS = ["FO", "BELL", "HK", "ENG", "F&B"];
+
+    function normalizeDept(dept) {
+      const d = String(dept || "").trim().toUpperCase().replace(/\s+/g, "");
+      if (d === "ALL") return "ALL";
+      if (d === "F&B" || d === "FB" || d === "FNB" || d === "FOOD&BEVERAGE") return "F&B";
+      if (d === "FRONTOFFICE" || d === "FO") return "FO";
+      if (d === "BELL" || d === "CONCIERGE") return "BELL";
+      if (d === "HOUSEKEEPING" || d === "HK") return "HK";
+      if (d === "ENGINEERING" || d === "ENG") return "ENG";
+      return d || "FO";
+    }
+
+    function formatDeptLabel(dept) {
+      return normalizeDept(dept);
+    }
+
+    // Role Levels: 1 = Staff, 2 = Duty Manager, 3 = HOD, 4 = GM
+    function normalizeRoleLevel(role) {
+      const r = String(role || "").trim().toUpperCase();
+      if (r === "4" || r === "GM" || r === "ADMIN") return 4;
+      if (r === "3" || r === "HOD") return 3;
+      if (r === "2" || r === "DM" || r === "DUTY MANAGER" || r === "SUP") return 2;
+      return 1;
+    }
+
+    function formatRoleLabel(role) {
+      const lv = normalizeRoleLevel(role);
+      const map = { 1: "Lv.1 Staff", 2: "Lv.2 Duty Manager", 3: "Lv.3 HOD", 4: "Lv.4 GM" };
+      return map[lv] || ("Lv." + lv);
+    }
+
+    // Strict Status Normalization: ONLY "New", "On process", and "closed"
+    function normalizeStatus(rawStatus) {
+      const s = String(rawStatus || "").trim().toLowerCase().replace(/[\s_-]+/g, "");
+      if (s === "closed" || s === "close" || s === "archive" || s === "archived") return "closed";
+      if (s === "onprocess" || s === "inprogress" || s === "accepted" || s === "processing") return "On process";
+      return "New";
+    }
+
+    function getStatusBadgeClass(status) {
+      const norm = normalizeStatus(status);
+      if (norm === "closed") return "badge-closed";
+      if (norm === "On process") return "badge-onprocess";
+      return "badge-new";
+    }
+
+    // Password Policy: exactly/at least 8 chars, uppercase, lowercase, number, special char
+    function checkPasswordPolicy(pw) {
+      const val = String(pw || "");
+      return {
+        lengthOk: val.length === 8,
+        upperOk: /[A-Z]/.test(val),
+        lowerOk: /[a-z]/.test(val),
+        numberOk: /[0-9]/.test(val),
+        specialOk: /[^A-Za-z0-9]/.test(val)
+      };
+    }
+
+    function isPasswordValid(pw) {
+      const c = checkPasswordPolicy(pw);
+      return c.lengthOk && c.upperOk && c.lowerOk && c.numberOk && c.specialOk;
+    }
+
+    function isFirstLoginRequired(user) {
+      if (!user) return false;
+      const changedFlag = user.PasswordChanged;
+      if (changedFlag === true) return false;
+      const s = String(changedFlag === undefined || changedFlag === null ? "" : changedFlag).trim().toUpperCase();
+      if (s === "TRUE" || s === "YES" || s === "1" || s === "CHANGED") return false;
+      return true;
+    }
+
+    // Seed fallback synced with SARA Google Sheet (Users & Tickets)
+    const DEFAULT_DATA = {
+      properties: [
+        { PropertyID: "RESORT-01", PropertyName: "Grand Ocean Resort & Spa (250 Rooms)", Active: true },
+        { PropertyID: "RESORT-02", PropertyName: "Highland Boutique Resort (120 Rooms)", Active: true }
+      ],
+      rooms: [
+        "5110","5120","5130","5150","5160","5170","5171","5172","5180","5181","5182",
+        "5200","5201","5202","5210","5211","5212","5220","5221","5222","5230","5231","5232",
+        "5260","5261","5262","5270","5271","5272","5280","5281","5282","5290","5291","5292",
+        "5300","5301","5302","5310","5311","5312","5320","5321","5322","5323",
+        "6120","6121","6122","6123","6130","6131","6132","6133","6150","6151","6152","6153",
+        "6160","6161","6162","6163","6170","6171","6172","6173","6180","6181","6182","6183",
+        "6200","6201","6202","6203","6210","6211","6212","6215","6220","6221","6222","6223",
+        "7110","7111","7112","7115","7120","7121","7122","7123","7130","7131","7132","7133",
+        "7170","7171","7172","7173","7180","7181","7182","7183","7200","7201","7202","7203",
+        "8110","8111","8112","8130","8131","8132","8150","8151","8152","8160","8161","8162",
+        "8170","8171","8172","8180","8181","8182","8190","8191","8192","8200","8210","8220","8250","8260"
+      ].map(num => ({ PropertyID: "RESORT-01", RoomNumber: num, BuildingFloor: "", RoomType: "" })),
+      requirements: {
+        "FO": ["Checkin", "Checkout", "Buggy", "Key lost"],
+        "BELL": ["Checkin", "Checkout", "Buggy", "Key lost"],
+        "HK": ["MUR", "Touch up", "Turn down", "Mop floor"],
+        "ENG": ["AC", "Toilet stuck"],
+        "F&B": ["Room Service"]
       },
-      HK: {
-        label: 'HK • Buồng phòng',
-        badgeClass: 'bg-emerald-100 text-emerald-800',
-        general: [
-          'Dọn phòng gấp (Rush Room / VIP Arrival)',
-          'Dọn phòng lưu trú (Make Up Room)',
-          'Dọn vệ sinh khu vực công cộng / Tràn nước sàn',
-          'Bổ sung khăn tắm / Áo choàng / Thảm chân',
-          'Bổ sung Amenity (Bàn chải, dầu gội, giấy vệ sinh...)',
-          'Thêm gối / Chăn / Ga giường / Extra Bed / Baby Cot',
-          'Thu gom đồ giặt ủi (Laundry Pickup)',
-          'Kiểm tra minibar / Đồ thất lạc (Lost & Found)'
-        ]
-      },
-      ENG: {
-        label: 'ENG • Kỹ thuật',
-        badgeClass: 'bg-sky-100 text-sky-800',
-        general: [
-          'AC / Máy lạnh không mát / Chảy nước / Báo lỗi',
-          'Leaking / Rò rỉ nước (Vòi sen, bồn rửa, trần, ống nước)',
-          'Mất điện / Nhảy CB / Ổ cắm hỏng',
-          'Đèn cháy / Hỏng công tắc chiếu sáng',
-          'Tivi / Wifi / Điện thoại phòng không hoạt động',
-          'Két sắt (Safe box) / Khóa cửa điện tử lỗi',
-          'Nước nóng lạnh / Bồn cầu nghẹt / Thoát sàn chậm',
-          'Bảo trì hồ bơi / Thiết bị sân vườn / Cửa kính'
-        ]
-      },
-      FB: {
-        label: 'F&B • Nhà hàng',
-        badgeClass: 'bg-orange-100 text-orange-800',
-        general: [
-          'Order Room Service / In-Room Dining',
-          'Thu dọn khay / Bát đĩa Room Service tại phòng',
-          'Bổ sung nước suối / Trà / Cà phê / Đá viên',
-          'Setup Welcome Fruit / Bánh sinh nhật / Honeymoon',
-          'Hỗ trợ đặt bàn nhà hàng / Yêu cầu ăn kiêng',
-          'Refill Minibar theo yêu cầu khách'
-        ]
-      }
+      users: [
+        { UserID: "Annguyen", PinCode: "1111", FullName: "Nguyễn Văn An (GM / Cluster Admin)", Role: 4, Department: "ALL", PropertyID: "ALL", Active: true, PasswordChanged: false },
+        { UserID: "Binhtran", PinCode: "2222", FullName: "Trần Thị Bình (Duty Manager)", Role: 2, Department: "FO", PropertyID: "RESORT-01", Active: true, PasswordChanged: false },
+        { UserID: "Cuongle", PinCode: "3333", FullName: "Lê Hoàng Cường (HOD Engineering)", Role: 3, Department: "ENG", PropertyID: "RESORT-01", Active: true, PasswordChanged: false },
+        { UserID: "DungPham", PinCode: "4444", FullName: "Phạm Minh Dung (HK Supervisor)", Role: 3, Department: "HK", PropertyID: "RESORT-01", Active: true, PasswordChanged: false },
+        { UserID: "Emvo", PinCode: "5555", FullName: "Võ Quốc Em (Kỹ thuật viên)", Role: 1, Department: "ENG", PropertyID: "RESORT-01", Active: true, PasswordChanged: false },
+        { UserID: "Hadang", PinCode: "6666", FullName: "Đặng Thu Hà (Nhân viên Buồng phòng)", Role: 1, Department: "HK", PropertyID: "RESORT-01", Active: true, PasswordChanged: false },
+        { UserID: "Baohoang", PinCode: "7777", FullName: "Hoàng Gia Bảo (Lễ tân / FO)", Role: 1, Department: "FO", PropertyID: "RESORT-01", Active: true, PasswordChanged: false },
+        { UserID: "Lanngo", PinCode: "8888", FullName: "Ngô Thanh Lan ( Room Service)", Role: 1, Department: "F&B", PropertyID: "RESORT-01", Active: true, PasswordChanged: false }
+      ],
+      tickets: [
+        {
+          TicketID: "TK-1001",
+          PropertyID: "RESORT-01",
+          RoomNumber: "101",
+          LocationArea: "Phòng khách",
+          Category: "Điều hòa / AC",
+          Department: "ENG",
+          Priority: true,
+          Title: "Máy lạnh phòng 101 không mát, báo lỗi E4",
+          Description: "Khách VIP1 vừa check-in báo phòng nóng.",
+          Status: "On process",
+          SLA_Minutes: 20,
+          CreatedAt: "2026-12-13T11:15:57.790Z",
+          DueAt: new Date(Date.now() + 25 * 60000).toISOString(),
+          CreatedBy: "Hoàng Gia Bảo (FO)",
+          AssignedTo: "Võ Quốc Em",
+          AttachmentURL: ""
+        },
+        {
+          TicketID: "TK-1002",
+          PropertyID: "RESORT-01",
+          RoomNumber: "308",
+          LocationArea: "Phòng khách",
+          Category: "Dọn phòng gấp (Rush Room)",
+          Department: "HK",
+          Priority: true,
+          Title: "Dọn gấp phòng 308 cho khách VIP1 sắp đến",
+          Description: "Chuyến bay hạ cánh sớm 30 phút.",
+          Status: "New",
+          SLA_Minutes: 15,
+          CreatedAt: "2026-12-13T10:52:57.790Z",
+          DueAt: "2026-12-13T11:07:57.790Z",
+          CreatedBy: "Hoàng Gia Bảo (FO)",
+          AssignedTo: "Phạm Minh Dung",
+          AttachmentURL: ""
+        },
+        {
+          TicketID: "TK-1003",
+          PropertyID: "RESORT-01",
+          RoomNumber: "205",
+          LocationArea: "Phòng khách",
+          Category: "Amenity / Khăn / Nước",
+          Department: "HK",
+          Priority: false,
+          Title: "Bổ sung thêm 2 khăn tắm & bộ bàn chải",
+          Description: "Khách gọi tổng đài.",
+          Status: "New",
+          SLA_Minutes: 30,
+          CreatedAt: "2026-12-13T11:15:57.790Z",
+          DueAt: new Date(Date.now() + 30 * 60000).toISOString(),
+          CreatedBy: "Hoàng Gia Bảo (FO)",
+          AssignedTo: "Đặng Thu Hà",
+          AttachmentURL: ""
+        },
+        {
+          TicketID: "TK-8069",
+          PropertyID: "RESORT-01",
+          RoomNumber: "101",
+          LocationArea: "Phòng khách",
+          Category: "Yêu cầu chung",
+          Department: "F&B",
+          Priority: false,
+          Title: "test",
+          Description: "",
+          Status: "New",
+          SLA_Minutes: 30,
+          CreatedAt: "2026-12-13T11:31:27.120Z",
+          DueAt: new Date(Date.now() + 30 * 60000).toISOString(),
+          CreatedBy: "Nguyễn Văn An (GM / Cluster Admin)",
+          AssignedTo: "",
+          AttachmentURL: ""
+        },
+        {
+          TicketID: "TK-7037",
+          PropertyID: "RESORT-01",
+          RoomNumber: "101",
+          LocationArea: "101",
+          Category: "Check-in / Check-out hỗ trợ tại phòng",
+          Department: "FO",
+          Priority: false,
+          Title: "Check-in / Check-out hỗ trợ tại phòng - 101",
+          Description: "1",
+          Status: "New",
+          SLA_Minutes: 15,
+          CreatedAt: "2026-12-13T11:37:02.163Z",
+          DueAt: new Date(Date.now() + 30 * 60000).toISOString(),
+          CreatedBy: "Nguyễn Văn An (GM)",
+          AssignedTo: "",
+          AttachmentURL: ""
+        }
+      ],
+      messages: [
+        {
+          MessageID: "MSG-1797161487403",
+          TicketID: "TK-8069",
+          SenderName: "Hệ thống điều phối",
+          MessageType: "SYSTEM",
+          Content: "Tạo yêu cầu mới (NORMAL) giao cho bộ phận F&B. SLA: 30 phút.",
+          AttachmentURL: "",
+          Timestamp: "2026-12-13T11:31:27.403Z"
+        },
+        {
+          MessageID: "MSG-1797161822318",
+          TicketID: "TK-7037",
+          SenderName: "Hệ thống điều phối",
+          MessageType: "SYSTEM",
+          Content: "Tạo yêu cầu mới (NORMAL) giao cho bộ phận FO. SLA: 15 phút.",
+          AttachmentURL: "",
+          Timestamp: "2026-12-13T11:37:02.318Z"
+        },
+        {
+          MessageID: "MSG-1797161862375",
+          TicketID: "TK-1001",
+          SenderName: "Nguyễn Văn An (GM)",
+          MessageType: "TEXT",
+          Content: "đang làm",
+          AttachmentURL: "",
+          Timestamp: "2026-12-13T11:37:42.375Z"
+        }
+      ]
     };
 
-    // 3. Dynamic PWA Manifest
-    (function setupPWA() {
-      const manifest = {
-        name: "SARA Ops Hub — Resort Operations",
-        short_name: "SARA Ops",
-        start_url: ".",
-        display: "standalone",
-        background_color: "#0f172a",
-        theme_color: "#0f172a",
-        icons: [{
-          src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f46e5'/%3E%3Ctext x='50' y='64' font-size='48' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3ES%3C/text%3E%3C/svg%3E",
-          sizes: "192x192",
-          type: "image/svg+xml"
-        }]
-      };
-      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
-      document.getElementById('pwa-manifest').setAttribute('href', URL.createObjectURL(blob));
-    })();
+    // App State (Always starts logged out on login screen)
+    let state = {
+      properties: [],
+      rooms: [],
+      requirements: {},
+      users: [],
+      tickets: [],
+      messages: [],
+      currentUser: null,
+      pendingFirstLoginUser: null,
+      selectedProperty: "RESORT-01",
+      selectedStatus: "ALL_ACTIVE", // "ALL_ACTIVE" | "New" | "On process" | "closed"
+      selectedDept: "ALL",
+      selectedPriority: "ALL",
+      searchQuery: "",
+      activeTicketId: null,
+      pendingPhotoBase64: "",
+      pendingPhotoName: ""
+    };
 
-    // 4. State Management
-    const STORAGE_KEY = 'SARA_OPS_V2_STATE';
-    let pinBuffer = '';
-    let currentUser = null;
-    let selectedProperty = 'RESORT-01';
-    let deptFilter = 'ALL';
-    let activeTicketId = null;
-    let newTicketBase64Photo = '';
-    let chatBase64Photo = '';
-    let charts = {};
-
-    const DEFAULT_USERS = [
-      { UserID: 'U001', PinCode: '1111', FullName: 'Nguyễn Văn An (GM)', Role: 'GM', Department: 'ALL', PropertyID: 'ALL' },
-      { UserID: 'U002', PinCode: '2222', FullName: 'Trần Thị Bình (Duty Manager)', Role: 'DM', Department: 'ALL', PropertyID: 'RESORT-01' },
-      { UserID: 'U003', PinCode: '3333', FullName: 'Lê Hoàng Cường (HOD ENG)', Role: 'HOD', Department: 'ENG', PropertyID: 'RESORT-01' },
-      { UserID: 'U004', PinCode: '4444', FullName: 'Phạm Minh Dung (HOD HK)', Role: 'HOD', Department: 'HK', PropertyID: 'RESORT-01' },
-      { UserID: 'U005', PinCode: '5555', FullName: 'Võ Quốc Em (NV Kỹ thuật)', Role: 'STAFF', Department: 'ENG', PropertyID: 'RESORT-01' },
-      { UserID: 'U006', PinCode: '6666', FullName: 'Đặng Thu Hà (NV Buồng phòng)', Role: 'STAFF', Department: 'HK', PropertyID: 'RESORT-01' },
-      { UserID: 'U007', PinCode: '7777', FullName: 'Hoàng Gia Bảo (NV FO / Bell)', Role: 'STAFF', Department: 'FO', PropertyID: 'RESORT-01' },
-      { UserID: 'U008', PinCode: '8888', FullName: 'Ngô Thanh Lan (NV F&B)', Role: 'STAFF', Department: 'FB', PropertyID: 'RESORT-01' }
-    ];
-
-    function buildInitialState() {
-      return {
-        gasUrl: localStorage.getItem('SARA_GAS_URL_V2') || DEFAULT_GAS_URL,
-        properties: [
-          { PropertyID: 'RESORT-01', PropertyName: 'Grand Ocean Resort & Spa (250P)' },
-          { PropertyID: 'RESORT-02', PropertyName: 'Highland Boutique Resort (120P)' }
-        ],
-        rooms: [],
-        tickets: [],
-        messages: [],
-        logs: []
-      };
+    function isUserActive(u) {
+      const val = u.Active;
+      if (val === false) return false;
+      const s = String(val === undefined || val === null ? "TRUE" : val).trim().toUpperCase();
+      return s !== "FALSE" && s !== "0" && s !== "INACTIVE" && s !== "NO";
     }
 
-    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || buildInitialState();
-    if (!state.gasUrl) state.gasUrl = DEFAULT_GAS_URL;
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    function isTicketPriority(t) {
+      if (typeof t.Priority === "boolean") return t.Priority;
+      const p = String(t.Priority || "").trim().toUpperCase();
+      if (p === "TRUE" || p === "1" || p === "YES" || p === "PRIORITY" || p === "HIGH" || p === "URGENT") return true;
+      if (String(t.GuestImpact || "").trim().toUpperCase() === "TRUE") return true;
+      return false;
     }
 
-    // 5. PIN Login
-    function enterPin(d) {
-      if (pinBuffer.length >= 4) return;
-      pinBuffer += d;
-      updatePinDots();
-      if (pinBuffer.length === 4) setTimeout(submitPin, 100);
-    }
-    function clearPin() {
-      pinBuffer = '';
-      document.getElementById('loginError').textContent = '';
-      updatePinDots();
-    }
-    function updatePinDots() {
-      const dots = document.getElementById('pinDots').children;
-      for (let i = 0; i < 4; i++) {
-        dots[i].className = i < pinBuffer.length
-          ? 'w-4 h-4 rounded-full bg-indigo-400 border-2 border-indigo-400'
-          : 'w-4 h-4 rounded-full border-2 border-slate-500';
+    function normalizeRequirementMap(rawReq) {
+      const normalized = {};
+      Object.keys(rawReq || {}).forEach(k => {
+        const canon = normalizeDept(k);
+        if (!canon || canon === "ALL") return;
+        const items = Array.isArray(rawReq[k]) ? rawReq[k] : [];
+        if (!normalized[canon]) normalized[canon] = [];
+        items.forEach(item => {
+          const clean = String(item || "").trim();
+          if (clean && !normalized[canon].includes(clean)) {
+            normalized[canon].push(clean);
+          }
+        });
+      });
+
+      CANONICAL_DEPTS.forEach(d => {
+        if (!normalized[d]) normalized[d] = [...(DEFAULT_DATA.requirements[d] || [])];
+      });
+      if (normalized["FO"] && normalized["FO"].length) {
+        normalized["BELL"] = [...normalized["FO"]];
       }
+      return normalized;
     }
-    function quickLogin(pin) {
-      pinBuffer = pin;
-      updatePinDots();
-      submitPin();
+
+    function initState() {
+      const saved = localStorage.getItem("sarafa_state_v4");
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          state.properties = parsed.properties || DEFAULT_DATA.properties;
+          state.rooms = parsed.rooms || DEFAULT_DATA.rooms;
+          state.requirements = normalizeRequirementMap(parsed.requirements || DEFAULT_DATA.requirements);
+          state.users = (parsed.users || DEFAULT_DATA.users).map(u => ({
+            ...u,
+            UserID: String(u.UserID || "").trim(),
+            PinCode: String(u.PinCode || "").trim(),
+            Role: normalizeRoleLevel(u.Role),
+            Department: normalizeDept(u.Department),
+            Active: isUserActive(u),
+            PasswordChanged: !isFirstLoginRequired(u)
+          }));
+          state.tickets = (parsed.tickets || DEFAULT_DATA.tickets).map(t => ({
+            ...t,
+            Department: normalizeDept(t.Department),
+            Priority: isTicketPriority(t),
+            Status: normalizeStatus(t.Status)
+          }));
+          state.messages = parsed.messages || DEFAULT_DATA.messages;
+        } catch (e) {
+          resetToDefault();
+        }
+      } else {
+        resetToDefault();
+      }
+
+      // Always begin on the login screen
+      state.currentUser = null;
+      state.pendingFirstLoginUser = null;
+      localStorage.removeItem("sarafa_user_v4");
     }
-    async function submitPin() {
-      const user = DEFAULT_USERS.find(u => u.PinCode === pinBuffer);
-      if (!user) {
-        document.getElementById('loginError').textContent = 'Mã PIN không đúng (1111, 2222, 3333, 6666, 7777)';
-        pinBuffer = '';
-        updatePinDots();
+
+    function resetToDefault() {
+      state.properties = JSON.parse(JSON.stringify(DEFAULT_DATA.properties));
+      state.rooms = JSON.parse(JSON.stringify(DEFAULT_DATA.rooms));
+      state.requirements = normalizeRequirementMap(DEFAULT_DATA.requirements);
+      state.users = JSON.parse(JSON.stringify(DEFAULT_DATA.users));
+      state.tickets = JSON.parse(JSON.stringify(DEFAULT_DATA.tickets));
+      state.messages = JSON.parse(JSON.stringify(DEFAULT_DATA.messages));
+      saveState();
+    }
+
+    function saveState() {
+      localStorage.setItem("sarafa_state_v4", JSON.stringify({
+        properties: state.properties,
+        rooms: state.rooms,
+        requirements: state.requirements,
+        users: state.users,
+        tickets: state.tickets,
+        messages: state.messages
+      }));
+    }
+
+    // Sync with Google Sheet via Apps Script Web App
+    async function syncWithGoogleSheet(silent = false) {
+      const pill = document.getElementById("syncStatus");
+      const loginPill = document.getElementById("loginSyncBadge");
+
+      if (!APPS_SCRIPT_URL) {
+        renderAll();
         return;
       }
-      currentUser = user;
-      document.getElementById('loginScreen').classList.add('hidden');
-      document.getElementById('appShell').classList.remove('hidden');
 
-      const propSel = document.getElementById('propertySelector');
-      if (user.PropertyID === 'ALL') {
-        propSel.innerHTML = `<option value="ALL">Tất cả cơ sở (Chuỗi Resort)</option>` +
-          state.properties.map(p => `<option value="${p.PropertyID}">${p.PropertyName}</option>`).join('');
-        selectedProperty = 'RESORT-01';
-        propSel.value = 'RESORT-01';
-      } else {
-        const p = state.properties.find(x => x.PropertyID === user.PropertyID) || state.properties[0];
-        propSel.innerHTML = `<option value="${p.PropertyID}">${p.PropertyName}</option>`;
-        selectedProperty = p.PropertyID;
+      if (!silent && state.currentUser) {
+        pill.className = "sync-pill syncing";
+        pill.textContent = "↻ Syncing...";
+      }
+      if (loginPill) {
+        loginPill.className = "sync-pill syncing";
+        loginPill.textContent = "↻ Syncing Users...";
       }
 
-      document.getElementById('currentUserLabel').textContent = `${user.FullName} • [${user.Role}]`;
-      document.getElementById('gasUrlInput').value = state.gasUrl;
-      await syncWithBackend(true);
-    }
-    function logout() {
-      currentUser = null;
-      clearPin();
-      document.getElementById('appShell').classList.add('hidden');
-      document.getElementById('loginScreen').classList.remove('hidden');
-    }
-
-    // 6. Google Sheets & Apps Script Sync
-    function saveGasUrl() {
-      const url = document.getElementById('gasUrlInput').value.trim();
-      if (!url) return;
-      state.gasUrl = url;
-      localStorage.setItem('SARA_GAS_URL_V2', url);
-      saveState();
-      syncWithBackend(true);
-    }
-
-    async function callGAS(action, payload = {}) {
-      const url = state.gasUrl || DEFAULT_GAS_URL;
       try {
-        const res = await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action, ...payload })
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=getAllData&spreadsheetId=${SPREADSHEET_ID}&ticketsGid=${TICKETS_GID}`);
+        const data = await res.json();
+        if (data && data.ok) {
+          if (Array.isArray(data.properties) && data.properties.length) state.properties = data.properties;
+          if (Array.isArray(data.rooms) && data.rooms.length) state.rooms = data.rooms;
+          if (data.requirements && Object.keys(data.requirements).length) {
+            state.requirements = normalizeRequirementMap(data.requirements);
+          }
+          if (Array.isArray(data.users) && data.users.length) {
+            state.users = data.users.map(u => ({
+              ...u,
+              UserID: String(u.UserID || "").trim(),
+              PinCode: String(u.PinCode || "").trim(),
+              Role: normalizeRoleLevel(u.Role),
+              Department: normalizeDept(u.Department),
+              Active: isUserActive(u),
+              PasswordChanged: !isFirstLoginRequired(u)
+            }));
+          }
+          if (Array.isArray(data.tickets)) {
+            state.tickets = data.tickets.map(t => ({
+              ...t,
+              Department: normalizeDept(t.Department),
+              Priority: isTicketPriority(t),
+              Status: normalizeStatus(t.Status)
+            }));
+          }
+          if (Array.isArray(data.messages)) state.messages = data.messages;
+
+          if (state.currentUser) {
+            const refreshedUser = state.users.find(
+              u => String(u.UserID).toLowerCase() === String(state.currentUser.UserID).toLowerCase()
+            );
+            if (!refreshedUser || !isUserActive(refreshedUser)) {
+              handleLogout("Your account is inactive or no longer in Users sheet.");
+              return;
+            }
+            state.currentUser = refreshedUser;
+          }
+
+          saveState();
+          renderAll();
+        }
+        if (state.currentUser) {
+          pill.className = "sync-pill";
+          pill.textContent = "● Live Sync";
+        }
+        if (loginPill) {
+          loginPill.className = "sync-pill";
+          loginPill.textContent = "● Sheet Synced";
+        }
+      } catch (err) {
+        if (state.currentUser) {
+          pill.className = "sync-pill error";
+          pill.textContent = "● Offline Mode";
+        }
+        if (loginPill) {
+          loginPill.className = "sync-pill error";
+          loginPill.textContent = "● Offline Cache";
+        }
+      }
+    }
+
+    async function pushToGoogleSheet(payload) {
+      if (!APPS_SCRIPT_URL) return null;
+      try {
+        const res = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            spreadsheetId: SPREADSHEET_ID,
+            ticketsGid: TICKETS_GID,
+            ...payload
+          })
         });
-        const json = await res.json();
-        return json.ok ? json.data : null;
+        return await res.json();
       } catch (e) {
-        console.warn('GAS request error:', e);
+        console.warn("Background sync failed:", e);
         return null;
       }
     }
 
-    async function syncWithBackend(showSpin) {
-      const icon = document.getElementById('syncIcon');
-      const statusText = document.getElementById('syncStatusText');
-      if (showSpin && icon) icon.classList.add('animate-spin');
-      if (statusText) statusText.textContent = 'Đang đồng bộ Sheet...';
+    // =========================================================================
+    // AUTHENTICATION + MANDATORY FIRST-LOGIN PASSWORD CHANGE
+    // =========================================================================
+    document.getElementById("loginBtn").addEventListener("click", handleLogin);
+    document.getElementById("userIdInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") handleLogin();
+    });
+    document.getElementById("pinInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") handleLogin();
+    });
 
-      const data = await callGAS('getBootstrapData', { propertyId: selectedProperty });
-      if (data && Array.isArray(data.tickets)) {
-        if (data.properties && data.properties.length) state.properties = data.properties;
-        if (data.rooms) state.rooms = data.rooms;
-        state.tickets = data.tickets;
-        if (data.messages) state.messages = data.messages;
-        if (data.logs) state.logs = data.logs;
-        saveState();
-        if (statusText) statusText.textContent = 'Đã đồng bộ • ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-        document.getElementById('syncIndicator').className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
-      } else {
-        if (statusText) statusText.textContent = 'Chế độ Offline (Local)';
-        document.getElementById('syncIndicator').className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+    function handleLogin() {
+      const uid = document.getElementById("userIdInput").value.trim();
+      const pin = document.getElementById("pinInput").value;
+      const errEl = document.getElementById("loginError");
+
+      if (!uid || !pin) {
+        errEl.textContent = "Please enter both User ID and PIN / password.";
+        errEl.style.display = "block";
+        return;
       }
 
-      enforceTieredEscalation();
-      refreshAllUI();
-      if (showSpin && icon) setTimeout(() => icon.classList.remove('animate-spin'), 350);
+      const matchedById = state.users.find(
+        u => String(u.UserID || "").trim().toLowerCase() === uid.toLowerCase() && String(u.PinCode || "").trim() === pin
+      );
+
+      if (!matchedById) {
+        errEl.textContent = "Invalid User ID or PIN / password.";
+        errEl.style.display = "block";
+        return;
+      }
+
+      if (!isUserActive(matchedById)) {
+        errEl.textContent = "This user account is inactive (Active = FALSE) and cannot sign in.";
+        errEl.style.display = "block";
+        return;
+      }
+
+      errEl.style.display = "none";
+
+      if (isFirstLoginRequired(matchedById)) {
+        state.pendingFirstLoginUser = matchedById;
+        openForceChangeView(matchedById);
+        return;
+      }
+
+      completeSignIn(matchedById);
     }
 
-    // 7. 15-Minute Tiered Escalation Engine:
-    // 0-15m: L1_STAFF (Nhân viên)
-    // 15-30m: L2_DM (Duty Manager) -> RED
-    // 30-45m: L3_HOD (HOD) -> RED
-    // >45m: L4_GM (GM) -> RED
-    function getEscalationInfo(ticket) {
-      if (ticket.Status === 'RESOLVED' || ticket.Status === 'CLOSED') {
-        return { level: ticket.EscalationLevel || 'L1_STAFF', label: 'Hoàn tất', isEscalated: false, elapsedMins: 0 };
-      }
-      const createdMs = new Date(ticket.CreatedAt).getTime();
-      const elapsedMins = isNaN(createdMs) ? 0 : Math.floor((Date.now() - createdMs) / 60000);
-
-      if (elapsedMins >= 45) {
-        return { level: 'L4_GM', label: 'GM (Cấp 4)', isEscalated: true, elapsedMins };
-      }
-      if (elapsedMins >= 30) {
-        return { level: 'L3_HOD', label: 'HOD (Cấp 3)', isEscalated: true, elapsedMins };
-      }
-      if (elapsedMins >= 15) {
-        return { level: 'L2_DM', label: 'Duty Manager (Cấp 2)', isEscalated: true, elapsedMins };
-      }
-      return { level: 'L1_STAFF', label: 'Nhân viên (Cấp 1)', isEscalated: false, elapsedMins };
+    function openForceChangeView(user) {
+      document.getElementById("loginCard").classList.add("hidden");
+      document.getElementById("forceChangeCard").classList.remove("hidden");
+      document.getElementById("forceChangeSub").textContent =
+        `First sign-in for ${user.FullName} (${user.UserID}). Please set a new password before entering the app.`;
+      document.getElementById("newPassInput").value = "";
+      document.getElementById("confirmPassInput").value = "";
+      document.getElementById("forceChangeError").style.display = "none";
+      updatePasswordChecklist("");
     }
 
-    function enforceTieredEscalation() {
-      let changed = false;
-      state.tickets.forEach(t => {
-        if (t.Status === 'RESOLVED' || t.Status === 'CLOSED') return;
-        const info = getEscalationInfo(t);
-        if (info.isEscalated && (t.EscalationLevel !== info.level || t.Status !== 'ESCALATED')) {
-          const old = t.EscalationLevel || 'L1_STAFF';
-          t.EscalationLevel = info.level;
-          t.Status = 'ESCALATED';
-          state.logs.unshift({
-            LogID: 'ESC-' + Date.now(),
-            TicketID: t.TicketID,
-            PropertyID: t.PropertyID,
-            FromLevel: old,
-            ToLevel: info.level,
-            Reason: `Quá ${info.elapsedMins} phút chưa hoàn tất`,
-            TriggeredAt: new Date().toISOString()
-          });
-          changed = true;
-          triggerBrowserNotification(`🚨 ESCALATED: ${t.LocationArea || t.RoomNumber}`, `${t.Category} đã chuyển lên ${info.label}`);
-        }
+    const newPassInput = document.getElementById("newPassInput");
+    newPassInput.addEventListener("input", () => updatePasswordChecklist(newPassInput.value));
+
+    function updatePasswordChecklist(pw) {
+      const c = checkPasswordPolicy(pw);
+      document.getElementById("ruleLen").className = "policy-item" + (c.lengthOk ? " ok" : "");
+      document.getElementById("ruleUpper").className = "policy-item" + (c.upperOk ? " ok" : "");
+      document.getElementById("ruleLower").className = "policy-item" + (c.lowerOk ? " ok" : "");
+      document.getElementById("ruleNum").className = "policy-item" + (c.numberOk ? " ok" : "");
+      document.getElementById("ruleSpecial").className = "policy-item" + (c.specialOk ? " ok" : "");
+    }
+
+    document.getElementById("cancelFirstLoginBtn").addEventListener("click", () => {
+      state.pendingFirstLoginUser = null;
+      document.getElementById("forceChangeCard").classList.add("hidden");
+      document.getElementById("loginCard").classList.remove("hidden");
+      document.getElementById("pinInput").value = "";
+    });
+
+    document.getElementById("saveFirstPassBtn").addEventListener("click", async () => {
+      const user = state.pendingFirstLoginUser;
+      if (!user) return;
+
+      const pw1 = document.getElementById("newPassInput").value;
+      const pw2 = document.getElementById("confirmPassInput").value;
+      const errEl = document.getElementById("forceChangeError");
+
+      if (!isPasswordValid(pw1)) {
+        errEl.textContent = "Password must be 8 characters with uppercase, lowercase, number, and special character.";
+        errEl.style.display = "block";
+        return;
+      }
+
+      if (pw1 === String(user.PinCode || "").trim()) {
+        errEl.textContent = "New password must be different from your initial PIN / password.";
+        errEl.style.display = "block";
+        return;
+      }
+
+      if (pw1 !== pw2) {
+        errEl.textContent = "Confirm password does not match.";
+        errEl.style.display = "block";
+        return;
+      }
+
+      errEl.style.display = "none";
+      const targetUser = state.users.find(u => String(u.UserID).toLowerCase() === String(user.UserID).toLowerCase()) || user;
+      targetUser.PinCode = pw1;
+      targetUser.PasswordChanged = true;
+      saveState();
+
+      await pushToGoogleSheet({
+        action: "updateUserPassword",
+        userId: targetUser.UserID,
+        newPassword: pw1,
+        passwordChanged: true
       });
-      if (changed) saveState();
+
+      state.pendingFirstLoginUser = null;
+      document.getElementById("forceChangeCard").classList.add("hidden");
+      document.getElementById("loginCard").classList.remove("hidden");
+      completeSignIn(targetUser);
+    });
+
+    function completeSignIn(user) {
+      state.currentUser = user;
+      if (user.PropertyID && user.PropertyID !== "ALL") {
+        state.selectedProperty = user.PropertyID;
+      }
+      showApp();
     }
 
-    function formatLiveTimer(ticket) {
-      if (ticket.Status === 'RESOLVED' || ticket.Status === 'CLOSED') {
-        return { text: 'Đã hoàn tất', isRed: false };
-      }
-      const createdMs = new Date(ticket.CreatedAt).getTime();
-      if (isNaN(createdMs)) return { text: '15:00', isRed: false };
-      const elapsedSec = Math.floor((Date.now() - createdMs) / 1000);
-      const pad = n => String(n).padStart(2, '0');
-
-      if (elapsedSec < 900) {
-        // Counting down 15 minutes for L1 Staff
-        const rem = 900 - elapsedSec;
-        return { text: `Còn ${pad(Math.floor(rem / 60))}:${pad(rem % 60)}`, isRed: false };
+    function handleLogout(reasonMsg = "") {
+      state.currentUser = null;
+      state.pendingFirstLoginUser = null;
+      localStorage.removeItem("sarafa_user_v4");
+      document.getElementById("pinInput").value = "";
+      document.getElementById("forceChangeCard").classList.add("hidden");
+      document.getElementById("loginCard").classList.remove("hidden");
+      const errEl = document.getElementById("loginError");
+      if (reasonMsg) {
+        errEl.textContent = reasonMsg;
+        errEl.style.display = "block";
       } else {
-        // Over 15 mins -> Escalated Red! Show elapsed mins & next escalation countdown
-        const overSec = elapsedSec - 900;
-        const overMins = Math.floor(elapsedSec / 60);
-        return { text: `Quá hạn ${overMins}p (${pad(Math.floor(overSec / 60))}:${pad(overSec % 60)})`, isRed: true };
+        errEl.style.display = "none";
       }
+      document.getElementById("appShell").classList.add("hidden");
+      document.getElementById("loginScreen").classList.remove("hidden");
     }
 
-    // Live 1-second timer tick
-    setInterval(() => {
-      if (!currentUser) return;
-      enforceTieredEscalation();
-      document.querySelectorAll('[data-ticket-timer]').forEach(el => {
-        const tk = state.tickets.find(x => x.TicketID === el.dataset.ticketTimer);
-        if (!tk) return;
-        const t = formatLiveTimer(tk);
-        el.textContent = t.text;
-        el.className = t.isRed ? 'text-xs font-mono font-extrabold text-red-600' : 'text-xs font-mono font-semibold text-emerald-700';
+    document.getElementById("logoutBtn").addEventListener("click", () => handleLogout(""));
+    document.getElementById("refreshBtn").addEventListener("click", () => syncWithGoogleSheet(false));
+
+    function showApp() {
+      document.getElementById("loginScreen").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+      document.getElementById("currentUserName").textContent = state.currentUser.FullName;
+      document.getElementById("currentUserRole").textContent = formatRoleLabel(state.currentUser.Role);
+      document.getElementById("currentUserDept").textContent = formatDeptLabel(state.currentUser.Department);
+      renderAll();
+      syncWithGoogleSheet(true);
+    }
+
+    // =========================================================================
+    // RENDER CONTROLS & FILTERS (STATUS: New | On process | closed)
+    // =========================================================================
+    function renderAll() {
+      if (!state.currentUser) return;
+      renderProperties();
+      renderStatusPills();
+      renderDeptPills();
+      renderTickets();
+      populateCreateDepts();
+    }
+
+    function renderProperties() {
+      const sel = document.getElementById("propertySelect");
+      const activeProps = state.properties.filter(p => String(p.Active).toUpperCase() !== "FALSE");
+      sel.innerHTML = activeProps.map(p =>
+        `<option value="${p.PropertyID}" ${p.PropertyID === state.selectedProperty ? "selected" : ""}>${p.PropertyName}</option>`
+      ).join("");
+    }
+
+    document.getElementById("propertySelect").addEventListener("change", e => {
+      state.selectedProperty = e.target.value;
+      renderAll();
+    });
+
+    function getPropertyTickets() {
+      return state.tickets.filter(t => !state.selectedProperty || t.PropertyID === state.selectedProperty);
+    }
+
+    function renderStatusPills() {
+      const propTickets = getPropertyTickets();
+      const activeTickets = propTickets.filter(t => normalizeStatus(t.Status) !== "closed");
+      const counts = {
+        ALL_ACTIVE: activeTickets.length,
+        "New": propTickets.filter(t => normalizeStatus(t.Status) === "New").length,
+        "On process": propTickets.filter(t => normalizeStatus(t.Status) === "On process").length,
+        "closed": propTickets.filter(t => normalizeStatus(t.Status) === "closed").length
+      };
+
+      const statuses = [
+        { key: "ALL_ACTIVE", label: "Active (New + On process)" },
+        { key: "New", label: "New" },
+        { key: "On process", label: "On process" },
+        { key: "closed", label: "closed", cls: "archive-pill" }
+      ];
+
+      const group = document.getElementById("statusFilterGroup");
+      group.innerHTML = statuses.map(s => `
+        <button type="button"
+          class="nav-pill ${s.cls || ""} ${state.selectedStatus === s.key ? "active" : ""}"
+          onclick="setStatusFilter('${s.key}')">
+          <span>${s.label}</span>
+          <span class="count-badge">${counts[s.key] || 0}</span>
+        </button>
+      `).join("");
+    }
+
+    function setStatusFilter(status) {
+      state.selectedStatus = status;
+      renderAll();
+    }
+
+    function renderDeptPills() {
+      const propTickets = getPropertyTickets();
+      let scopedTickets = [];
+      if (state.selectedStatus === "ALL_ACTIVE") {
+        scopedTickets = propTickets.filter(t => normalizeStatus(t.Status) !== "closed");
+      } else {
+        scopedTickets = propTickets.filter(t => normalizeStatus(t.Status) === state.selectedStatus);
+      }
+
+      const deptSet = new Set(["ALL", ...CANONICAL_DEPTS]);
+      Object.keys(state.requirements).forEach(d => {
+        const norm = normalizeDept(d);
+        if (norm && norm !== "ALL") deptSet.add(norm);
       });
-      if (activeTicketId) {
-        const activeTk = state.tickets.find(x => x.TicketID === activeTicketId);
-        if (activeTk) {
-          const t = formatLiveTimer(activeTk);
-          document.getElementById('tdTimer').textContent = t.text;
-        }
+
+      const depts = Array.from(deptSet);
+      const group = document.getElementById("deptFilterGroup");
+
+      group.innerHTML = depts.map(d => {
+        const count = d === "ALL"
+          ? scopedTickets.length
+          : scopedTickets.filter(t => normalizeDept(t.Department) === d).length;
+        const label = d === "ALL" ? "All Departments" : formatDeptLabel(d);
+        return `
+          <button type="button"
+            class="nav-pill ${state.selectedDept === d ? "active" : ""}"
+            onclick="setDeptFilter('${d}')">
+            <span>${label}</span>
+            <span class="count-badge">${count}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function setDeptFilter(dept) {
+      state.selectedDept = dept;
+      renderAll();
+    }
+
+    document.getElementById("searchInput").addEventListener("input", e => {
+      state.searchQuery = e.target.value.trim().toLowerCase();
+      renderTickets();
+    });
+
+    document.getElementById("priorityFilter").addEventListener("change", e => {
+      state.selectedPriority = e.target.value;
+      renderTickets();
+    });
+
+    function renderTickets() {
+      const grid = document.getElementById("ticketGrid");
+      let list = getPropertyTickets();
+
+      if (state.selectedStatus === "ALL_ACTIVE") {
+        list = list.filter(t => normalizeStatus(t.Status) !== "closed");
+      } else {
+        list = list.filter(t => normalizeStatus(t.Status) === state.selectedStatus);
       }
-    }, 1000);
 
-    // Auto-refresh from Google Sheets every 30s
-    setInterval(() => {
-      if (currentUser) syncWithBackend(false);
-    }, 30000);
+      if (state.selectedDept !== "ALL") {
+        list = list.filter(t => normalizeDept(t.Department) === state.selectedDept);
+      }
 
-    function requestPushPermission() {
-      if (!('Notification' in window)) return alert('Trình duyệt chưa hỗ trợ thông báo.');
-      Notification.requestPermission().then(p => {
-        if (p === 'granted') triggerBrowserNotification('SARA Ops Hub', 'Đã bật thông báo điều phối & Escalation!');
+      if (state.selectedPriority === "PRIORITY") {
+        list = list.filter(t => isTicketPriority(t));
+      } else if (state.selectedPriority === "STANDARD") {
+        list = list.filter(t => !isTicketPriority(t));
+      }
+
+      if (state.searchQuery) {
+        list = list.filter(t =>
+          String(t.TicketID).toLowerCase().includes(state.searchQuery) ||
+          String(t.RoomNumber).toLowerCase().includes(state.searchQuery) ||
+          String(t.Category).toLowerCase().includes(state.searchQuery) ||
+          String(t.Title).toLowerCase().includes(state.searchQuery) ||
+          String(t.Description).toLowerCase().includes(state.searchQuery) ||
+          String(t.AssignedTo).toLowerCase().includes(state.searchQuery)
+        );
+      }
+
+      if (!list.length) {
+        const emptyMsg = state.selectedStatus === "closed"
+          ? "No closed tickets."
+          : "No service requests match the current filters.";
+        grid.innerHTML = `<div style="grid-column: 1/-1; text-align: center; padding: 48px 16px; color: var(--muted); background: var(--surface); border-radius: 14px; border: 1px dashed var(--border);">${emptyMsg}</div>`;
+        return;
+      }
+
+      grid.innerHTML = list.map(t => {
+        const st = normalizeStatus(t.Status);
+        const statusClass = getStatusBadgeClass(st);
+        const prioFlag = isTicketPriority(t);
+        const deptLabel = formatDeptLabel(t.Department);
+        const createdTime = formatTime(t.CreatedAt);
+        const photoUrl = getTicketAttachment(t);
+
+        return `
+          <article class="ticket-card ${prioFlag ? "is-priority" : ""}" onclick="openDetailModal('${t.TicketID}')">
+            <div class="card-top">
+              <span class="ticket-id">${t.TicketID} • ${createdTime}</span>
+              <div class="badge-row">
+                ${prioFlag ? `<span class="badge badge-priority-flag">★ PRIORITY</span>` : ""}
+                <span class="badge badge-dept">${deptLabel}</span>
+                <span class="badge ${statusClass}">${escapeHtml(st)}</span>
+              </div>
+            </div>
+            <div class="room-banner">
+              <span class="room-num">Room ${t.RoomNumber}</span>
+              <span class="room-meta">${t.Category || "General"}</span>
+            </div>
+            <h3 class="ticket-title">${escapeHtml(t.Title)}</h3>
+            <p class="ticket-desc">${escapeHtml(t.Description || "No additional notes.")}</p>
+            ${photoUrl ? `<img class="card-thumb" src="${escapeAttr(photoUrl)}" alt="Attachment" />` : ""}
+            <div class="card-footer">
+              <span>By: <strong>${escapeHtml(t.CreatedBy || "Staff")}</strong></span>
+              <span>${t.AssignedTo ? "Assigned: <strong>" + escapeHtml(t.AssignedTo) + "</strong>" : "Unassigned"}</span>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function getTicketAttachment(ticket) {
+      if (ticket.AttachmentURL) return ticket.AttachmentURL;
+      const msgWithImg = state.messages.find(m => m.TicketID === ticket.TicketID && m.AttachmentURL);
+      return msgWithImg ? msgWithImg.AttachmentURL : "";
+    }
+
+    function getStaffByDepartment(dept) {
+      const targetDept = normalizeDept(dept);
+      return state.users.filter(u => {
+        if (!isUserActive(u)) return false;
+        const uDept = normalizeDept(u.Department);
+        if (targetDept === "ALL") return true;
+        return uDept === targetDept || uDept === "ALL";
       });
     }
-    function triggerBrowserNotification(title, body) {
-      if ('Notification' in window && Notification.permission === 'granted') {
-        new Notification(title, { body });
-      }
-    }
 
-    // 8. Create Ticket Modal (4 Main Depts + Bell sub-branch)
-    function openCreateTicketForDept(dept, subDept) {
-      document.getElementById('ntDept').value = dept;
-      onModalDeptChange(dept, subDept);
-      document.getElementById('newTicketModal').classList.remove('hidden');
-    }
+    // =========================================================================
+    // CREATE TICKET MODAL + DEPARTMENT STAFF ASSIGN + PHOTO UPLOAD
+    // =========================================================================
+    document.getElementById("openCreateBtn").addEventListener("click", () => {
+      document.getElementById("createTicketForm").reset();
+      clearPhotoSelection();
+      populateCreateDepts();
+      populateCreateAssignees();
+      document.getElementById("createModal").classList.add("open");
+    });
 
-    function onModalDeptChange(dept, presetSubDept = '') {
-      const subWrap = document.getElementById('subDeptWrapper');
-      const locWrap = document.getElementById('locationWrapper');
-      const subSel = document.getElementById('ntSubDept');
+    function populateCreateDepts() {
+      const sel = document.getElementById("createDept");
+      const currentVal = sel.value;
+      const deptSet = new Set(CANONICAL_DEPTS);
+      Object.keys(state.requirements).forEach(d => {
+        const norm = normalizeDept(d);
+        if (norm && norm !== "ALL") deptSet.add(norm);
+      });
+      const list = Array.from(deptSet);
 
-      if (dept === 'FO') {
-        subWrap.classList.remove('hidden');
-        locWrap.classList.remove('col-span-2');
-        subSel.value = presetSubDept || '';
+      sel.innerHTML = list.map(d => `<option value="${d}">${formatDeptLabel(d)}</option>`).join("");
+      if (currentVal && list.includes(normalizeDept(currentVal))) {
+        sel.value = normalizeDept(currentVal);
       } else {
-        subWrap.classList.add('hidden');
-        subSel.value = '';
+        sel.value = list[0] || "FO";
       }
-
-      const info = DEPT_CATALOG[dept] || DEPT_CATALOG.FO;
-      document.getElementById('modalDeptBadge').textContent = presetSubDept === 'Bell' ? 'FO • NHÁNH BELL' : info.label;
-      document.getElementById('modalDeptTitle').textContent = presetSubDept === 'Bell'
-        ? 'Tạo Yêu cầu Bộ phận Bell (FO)'
-        : `Tạo Ticket gửi ${info.label}`;
-
-      populateCategoryOptions(dept, subSel.value);
     }
 
-    function populateCategoryOptions(dept, subDept) {
-      const catSel = document.getElementById('ntCategory');
-      let list = [];
-      if (dept === 'FO' && subDept === 'Bell') {
-        list = DEPT_CATALOG.FO.Bell;
-        document.getElementById('modalDeptBadge').textContent = 'FO • NHÁNH BELL';
-      } else {
-        list = (DEPT_CATALOG[dept] && DEPT_CATALOG[dept].general) || [];
-        document.getElementById('modalDeptBadge').textContent = (DEPT_CATALOG[dept] && DEPT_CATALOG[dept].label) || dept;
-      }
-      catSel.innerHTML = list.map(item => `<option value="${item}">${item}</option>`).join('');
+    function populateCreateAssignees() {
+      const dept = normalizeDept(document.getElementById("createDept").value);
+      const staffList = getStaffByDepartment(dept);
+      const sel = document.getElementById("createAssignee");
+      sel.innerHTML = `<option value="">-- Unassigned --</option>` + staffList.map(u =>
+        `<option value="${escapeAttr(u.FullName)}">${escapeHtml(u.FullName)} (${formatRoleLabel(u.Role)})</option>`
+      ).join("");
     }
 
-    function closeModal(id) {
-      document.getElementById(id).classList.add('hidden');
-      if (id === 'ticketDetailModal') activeTicketId = null;
+    document.getElementById("createDept").addEventListener("change", () => {
+      document.getElementById("reqSearchInput").value = "";
+      renderRequirementDropdown("");
+      populateCreateAssignees();
+    });
+
+    // Photo Upload Picker & Compression
+    const photoInput = document.getElementById("createPhotoInput");
+    document.getElementById("btnPickPhoto").addEventListener("click", () => photoInput.click());
+    document.getElementById("btnRemovePhoto").addEventListener("click", clearPhotoSelection);
+
+    function clearPhotoSelection() {
+      state.pendingPhotoBase64 = "";
+      state.pendingPhotoName = "";
+      photoInput.value = "";
+      document.getElementById("photoFileName").textContent = "No image selected";
+      document.getElementById("photoPreviewWrap").classList.add("hidden");
+      document.getElementById("photoPreviewImg").src = "";
     }
 
-    function compressImageFile(file, callback) {
+    photoInput.addEventListener("change", e => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      state.pendingPhotoName = file.name;
+      document.getElementById("photoFileName").textContent = file.name;
+
+      compressImageToDataURL(file, 900, 0.78, dataUrl => {
+        state.pendingPhotoBase64 = dataUrl;
+        document.getElementById("photoPreviewImg").src = dataUrl;
+        document.getElementById("photoPreviewWrap").classList.remove("hidden");
+      });
+    });
+
+    function compressImageToDataURL(file, maxDim, quality, callback) {
       const reader = new FileReader();
       reader.onload = ev => {
         const img = new Image();
         img.onload = () => {
-          const canvas = document.createElement('canvas');
-          const maxW = 800;
-          const scale = Math.min(1, maxW / img.width);
-          canvas.width = img.width * scale;
-          canvas.height = img.height * scale;
-          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          callback(canvas.toDataURL('image/jpeg', 0.72));
+          let w = img.width;
+          let h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) {
+              h = Math.round((h * maxDim) / w);
+              w = maxDim;
+            } else {
+              w = Math.round((w * maxDim) / h);
+              h = maxDim;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          callback(canvas.toDataURL("image/jpeg", quality));
         };
         img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
     }
 
-    function handleNewTicketPhoto(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      compressImageFile(file, base64 => {
-        newTicketBase64Photo = base64;
-        document.getElementById('ntPhotoPreview').src = base64;
-        document.getElementById('ntPhotoPreviewBox').classList.remove('hidden');
-      });
+    // Room Number Searchable Filter
+    const roomInput = document.getElementById("roomSearchInput");
+    const roomDropdown = document.getElementById("roomDropdown");
+
+    function renderRoomDropdown(query) {
+      const q = String(query || "").trim().toLowerCase();
+      const propRooms = state.rooms.filter(r => !state.selectedProperty || r.PropertyID === state.selectedProperty || !r.PropertyID);
+      const matches = propRooms.filter(r => String(r.RoomNumber).toLowerCase().includes(q));
+
+      if (!matches.length) {
+        roomDropdown.innerHTML = `<div class="autocomplete-empty">No matching rooms found</div>`;
+      } else {
+        roomDropdown.innerHTML = matches.slice(0, 40).map(r => `
+          <div class="autocomplete-item" onmousedown="selectRoom('${r.RoomNumber}')">
+            <span><strong>Room ${r.RoomNumber}</strong></span>
+            <span style="font-size: 11px; color: var(--muted);">${r.RoomType || ""} ${r.BuildingFloor ? "• " + r.BuildingFloor : ""}</span>
+          </div>
+        `).join("");
+      }
+      roomDropdown.classList.add("open");
     }
 
-    function clearNewTicketPhoto() {
-      newTicketBase64Photo = '';
-      document.getElementById('ntPhotoInput').value = '';
-      document.getElementById('ntPhotoPreviewBox').classList.add('hidden');
+    roomInput.addEventListener("focus", () => renderRoomDropdown(roomInput.value));
+    roomInput.addEventListener("input", () => renderRoomDropdown(roomInput.value));
+    roomInput.addEventListener("blur", () => setTimeout(() => roomDropdown.classList.remove("open"), 150));
+
+    function selectRoom(roomNum) {
+      roomInput.value = roomNum;
+      roomDropdown.classList.remove("open");
+      autoFillTitle();
     }
 
-    async function submitNewTicket() {
-      const dept = document.getElementById('ntDept').value;
-      const subDept = dept === 'FO' ? document.getElementById('ntSubDept').value : '';
-      const location = document.getElementById('ntLocation').value.trim();
-      const category = document.getElementById('ntCategory').value;
-      const detail = document.getElementById('ntDetail').value.trim();
-      const remark = document.getElementById('ntRemark').value.trim();
+    // Requirement Searchable Filter mapped strictly to selected Department
+    const reqInput = document.getElementById("reqSearchInput");
+    const reqDropdown = document.getElementById("reqDropdown");
 
-      if (!location) return alert('Vui lòng nhập Vị trí / Số phòng.');
-      if (!detail) return alert('Vui lòng nhập Chi tiết yêu cầu.');
+    function getRequirementsForDept(dept) {
+      const canon = normalizeDept(dept);
+      if (canon === "FO" || canon === "BELL") {
+        return state.requirements["FO"] || state.requirements["BELL"] || [];
+      }
+      return state.requirements[canon] || [];
+    }
 
-      const btn = document.getElementById('submitTicketBtn');
-      btn.disabled = true;
-      btn.textContent = 'Đang lưu lên Google Sheets...';
+    function renderRequirementDropdown(query) {
+      const dept = normalizeDept(document.getElementById("createDept").value);
+      const list = getRequirementsForDept(dept);
+      const q = String(query || "").trim().toLowerCase();
+      const matches = list.filter(item => String(item).toLowerCase().includes(q));
 
+      if (!matches.length) {
+        reqDropdown.innerHTML = `<div class="autocomplete-empty">No preset requirements for ${formatDeptLabel(dept)} (custom text allowed)</div>`;
+      } else {
+        reqDropdown.innerHTML = matches.map(item => `
+          <div class="autocomplete-item" onmousedown="selectRequirement('${escapeAttr(item)}')">
+            <span><strong>${escapeHtml(item)}</strong></span>
+            <span style="font-size: 11px; color: var(--muted);">${formatDeptLabel(dept)}</span>
+          </div>
+        `).join("");
+      }
+      reqDropdown.classList.add("open");
+    }
+
+    reqInput.addEventListener("focus", () => renderRequirementDropdown(reqInput.value));
+    reqInput.addEventListener("input", () => renderRequirementDropdown(reqInput.value));
+    reqInput.addEventListener("blur", () => setTimeout(() => reqDropdown.classList.remove("open"), 150));
+
+    function selectRequirement(reqName) {
+      reqInput.value = reqName;
+      reqDropdown.classList.remove("open");
+      autoFillTitle();
+    }
+
+    function autoFillTitle() {
+      const room = roomInput.value.trim();
+      const req = reqInput.value.trim();
+      const titleEl = document.getElementById("createTitle");
+      if (req && room) {
+        titleEl.value = `${req} — Room ${room}`;
+      } else if (req) {
+        titleEl.value = req;
+      }
+    }
+
+    // Submit New Ticket (always starts in Status = "New")
+    document.getElementById("createTicketForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const dept = normalizeDept(document.getElementById("createDept").value);
+      const assignedTo = document.getElementById("createAssignee").value.trim();
+      const isPriority = document.getElementById("createPriorityCheck").checked;
+      const roomNum = roomInput.value.trim();
+      const category = reqInput.value.trim();
+      const title = document.getElementById("createTitle").value.trim();
+      const desc = document.getElementById("createDesc").value.trim();
+      const photoData = state.pendingPhotoBase64 || "";
+      const photoName = state.pendingPhotoName || "";
+
+      const slaMinutes = isPriority ? 15 : 30;
       const now = new Date();
-      const due = new Date(now.getTime() + 15 * 60000);
-      const propId = selectedProperty === 'ALL' ? 'RESORT-01' : selectedProperty;
-      const ticketId = 'TK-' + Math.floor(1000 + Math.random() * 9000);
+      const due = new Date(now.getTime() + slaMinutes * 60000);
+      const ticketId = "TK-" + Math.floor(1000 + Math.random() * 9000);
 
-      const newTk = {
+      const newTicket = {
         TicketID: ticketId,
-        PropertyID: propId,
-        RoomNumber: location,
-        LocationArea: location,
+        PropertyID: state.selectedProperty,
+        RoomNumber: roomNum,
+        LocationArea: "Room " + roomNum,
         Category: category,
         Department: dept,
-        SubDepartment: subDept,
-        Priority: 'NORMAL',
-        Title: `${category}${subDept ? ` (${subDept})` : ''} - ${location}`,
-        Description: detail,
-        Remark: remark,
-        PhotoURL: newTicketBase64Photo,
-        Base64Image: newTicketBase64Photo,
-        Status: 'OPEN',
-        EscalationLevel: 'L1_STAFF',
-        SLA_Minutes: 15,
+        Priority: isPriority,
+        Title: title,
+        Description: desc,
+        Status: "New",
+        SLA_Minutes: slaMinutes,
         CreatedAt: now.toISOString(),
         DueAt: due.toISOString(),
-        CreatedBy: currentUser.FullName,
-        AcceptedBy: ''
+        UpdatedAt: now.toISOString(),
+        ResolvedAt: "",
+        CreatedBy: state.currentUser.FullName,
+        AssignedTo: assignedTo,
+        GuestImpact: isPriority,
+        AttachmentURL: photoData
       };
 
-      state.tickets.unshift(newTk);
-      state.messages.push({
-        MessageID: 'MSG-' + Date.now(),
+      const assignNote = assignedTo ? ` Assigned to ${assignedTo}.` : "";
+      const sysMsg = {
+        MessageID: "MSG-" + Date.now(),
         TicketID: ticketId,
-        SenderName: 'Hệ thống điều phối',
-        SenderRole: 'SYSTEM',
-        MessageType: 'SYSTEM',
-        Content: `Tạo ticket [${category}] tại [${location}] gửi [${subDept ? `${dept} / ${subDept}` : dept}]. Cấp 1: Nhân viên (15p).`,
-        AttachmentURL: newTicketBase64Photo,
+        SenderID: state.currentUser.UserID,
+        SenderName: state.currentUser.FullName,
+        SenderRole: state.currentUser.Role,
+        MessageType: "SYSTEM",
+        Content: `Created new request (${isPriority ? "Priority" : "Standard"}) for ${formatDeptLabel(dept)}.${assignNote} SLA: ${slaMinutes} mins.`,
+        AttachmentURL: photoData,
         Timestamp: now.toISOString()
-      });
+      };
+
+      state.tickets.unshift(newTicket);
+      state.messages.push(sysMsg);
       saveState();
+      renderAll();
+      clearPhotoSelection();
+      closeModal("createModal");
 
-      // Reset form & close modal immediately for fast mobile UX
-      document.getElementById('ntLocation').value = '';
-      document.getElementById('ntDetail').value = '';
-      document.getElementById('ntRemark').value = '';
-      clearNewTicketPhoto();
-      closeModal('newTicketModal');
-      refreshAllUI();
+      const res = await pushToGoogleSheet({
+        action: "createTicket",
+        ticket: newTicket,
+        message: sysMsg,
+        photoBase64: photoData,
+        photoFileName: photoName
+      });
 
-      // Upload to Google Sheets in background
-      const res = await callGAS('createTicket', { ticket: newTk });
-      if (res && res.PhotoURL) {
-        newTk.PhotoURL = res.PhotoURL;
+      if (res && res.attachmentUrl) {
+        newTicket.AttachmentURL = res.attachmentUrl;
+        sysMsg.AttachmentURL = res.attachmentUrl;
         saveState();
+        renderAll();
       }
-      btn.disabled = false;
-      btn.textContent = 'Gửi Ticket & Lưu lên Google Sheets';
-    }
+    });
 
-    // 9. Render 4 Tiles & Ticket List
-    function switchProperty(val) {
-      selectedProperty = val;
-      syncWithBackend(true);
-    }
+    // =========================================================================
+    // TICKET DETAIL MODAL: ACCEPT (New -> On process) BEFORE CLOSE (closed)
+    // =========================================================================
+    function openDetailModal(ticketId) {
+      state.activeTicketId = ticketId;
+      const t = state.tickets.find(item => item.TicketID === ticketId);
+      if (!t) return;
 
-    function setDeptFilter(f) {
-      deptFilter = f;
-      document.querySelectorAll('.dept-chip').forEach(btn => {
-        const active = btn.dataset.dept === f;
-        if (btn.dataset.dept === 'ESCALATED') {
-          btn.className = active
-            ? 'dept-chip px-3 py-1.5 rounded-full text-xs font-bold bg-red-600 text-white shrink-0'
-            : 'dept-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 border border-rose-200 shrink-0';
-        } else {
-          btn.className = active
-            ? 'dept-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white shrink-0'
-            : 'dept-chip px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 shrink-0';
-        }
-      });
-      renderTickets();
-    }
+      const st = normalizeStatus(t.Status);
 
-    function renderTickets() {
-      const propTickets = state.tickets.filter(t => selectedProperty === 'ALL' || t.PropertyID === selectedProperty);
-      const openTickets = propTickets.filter(t => t.Status !== 'RESOLVED' && t.Status !== 'CLOSED');
+      document.getElementById("detailIdBadge").textContent = `${t.TicketID} • ${formatDeptLabel(t.Department)}`;
+      document.getElementById("detailTitle").textContent = t.Title;
 
-      // Update 4 Department Tile Counts (active open tickets per department + Bell sub-count)
-      document.getElementById('tile-count-FO').textContent = openTickets.filter(t => t.Department === 'FO').length;
-      document.getElementById('tile-count-BELL').textContent = openTickets.filter(t => t.Department === 'FO' && t.SubDepartment === 'Bell').length;
-      document.getElementById('tile-count-HK').textContent = openTickets.filter(t => t.Department === 'HK').length;
-      document.getElementById('tile-count-ENG').textContent = openTickets.filter(t => t.Department === 'ENG').length;
-      document.getElementById('tile-count-FB').textContent = openTickets.filter(t => t.Department === 'FB').length;
+      const statusBadge = document.getElementById("detailStatusBadge");
+      statusBadge.textContent = st;
+      statusBadge.className = "badge " + getStatusBadgeClass(st);
 
-      const escCount = openTickets.filter(t => getEscalationInfo(t).isEscalated).length;
-      document.getElementById('chip-all').textContent = openTickets.length;
-      document.getElementById('chip-esc').textContent = escCount;
-
-      const badge = document.getElementById('overdueBadgeCount');
-      if (escCount > 0) {
-        badge.textContent = escCount;
-        badge.classList.remove('hidden');
+      const prioBadge = document.getElementById("detailPriorityBadge");
+      if (isTicketPriority(t)) {
+        prioBadge.classList.remove("hidden");
       } else {
-        badge.classList.add('hidden');
+        prioBadge.classList.add("hidden");
       }
 
-      const q = (document.getElementById('ticketSearch').value || '').toLowerCase();
-      let filtered = propTickets.filter(t => {
-        const isDone = t.Status === 'RESOLVED' || t.Status === 'CLOSED';
-        if (deptFilter === 'RESOLVED') return isDone;
-        if (isDone) return false;
-        if (deptFilter === 'ESCALATED' && !getEscalationInfo(t).isEscalated) return false;
-        if (['FO', 'HK', 'ENG', 'FB'].includes(deptFilter) && t.Department !== deptFilter) return false;
-        if (q && !(`${t.TicketID} ${t.LocationArea} ${t.RoomNumber} ${t.Category} ${t.Description} ${t.Remark}`.toLowerCase().includes(q))) return false;
-        return true;
-      });
+      document.getElementById("detailSlaNote").textContent = `SLA: ${t.SLA_Minutes || 30}m`;
 
-      // Sort: Escalated (Red) on top, then newest
-      filtered.sort((a, b) => {
-        const ea = getEscalationInfo(a).isEscalated ? 1 : 0;
-        const eb = getEscalationInfo(b).isEscalated ? 1 : 0;
-        if (eb !== ea) return eb - ea;
-        return new Date(b.CreatedAt) - new Date(a.CreatedAt);
-      });
+      const btnAccept = document.getElementById("btnAcceptTicket");
+      const btnClose = document.getElementById("btnCloseTicket");
+      const closeHint = document.getElementById("closeRuleHint");
 
-      const container = document.getElementById('ticketList');
-      if (!filtered.length) {
-        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">Chưa có ticket nào trong mục này. Bấm vào 1 trong 4 ô bộ phận phía trên để tạo mới.</div>`;
-        return;
+      if (st === "closed") {
+        btnAccept.classList.add("hidden");
+        btnClose.classList.add("hidden");
+        closeHint.style.display = "none";
+      } else if (st === "On process") {
+        btnAccept.classList.add("hidden");
+        btnClose.classList.remove("hidden");
+        btnClose.disabled = false;
+        closeHint.style.display = "none";
+      } else {
+        // Status === "New": Accept is enabled; Close is blocked until Accepted
+        btnAccept.classList.remove("hidden");
+        btnClose.classList.remove("hidden");
+        btnClose.disabled = true;
+        closeHint.style.display = "block";
       }
 
-      container.innerHTML = filtered.map(t => {
-        const esc = getEscalationInfo(t);
-        const timer = formatLiveTimer(t);
-        const deptStyle = (DEPT_CATALOG[t.Department] && DEPT_CATALOG[t.Department].badgeClass) || 'bg-slate-100 text-slate-800';
-        const deptTag = t.SubDepartment ? `${t.Department} • ${t.SubDepartment}` : t.Department;
+      // Populate staff dropdown filtered by ticket's Department
+      const deptStaff = getStaffByDepartment(t.Department);
+      const assignSel = document.getElementById("detailAssigneeSelect");
+      const btnSaveAssign = document.getElementById("btnSaveAssignee");
+      assignSel.innerHTML = `<option value="">-- Unassigned --</option>` + deptStaff.map(u =>
+        `<option value="${escapeAttr(u.FullName)}" ${u.FullName === t.AssignedTo ? "selected" : ""}>${escapeHtml(u.FullName)} (${formatRoleLabel(u.Role)})</option>`
+      ).join("");
+      assignSel.disabled = st === "closed";
+      btnSaveAssign.disabled = st === "closed";
 
-        return `
-          <div onclick="openTicketDetail('${t.TicketID}')" class="cursor-pointer bg-white rounded-2xl p-3.5 border ${esc.isEscalated ? 'escalated-card' : 'border-slate-200'} shadow-2xs hover:shadow-md transition">
-            <div class="flex items-center justify-between gap-2 mb-1.5">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="px-2 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-bold">${t.LocationArea || t.RoomNumber}</span>
-                <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold ${deptStyle}">${deptTag}</span>
-                <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${esc.isEscalated ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-700'}">
-                  ${esc.isEscalated ? '🚨 ' + esc.label : esc.label}
-                </span>
-              </div>
-              <span data-ticket-timer="${t.TicketID}" class="text-xs font-mono font-bold ${timer.isRed ? 'text-red-600' : 'text-emerald-700'}">${timer.text}</span>
-            </div>
-
-            <h4 class="text-sm font-bold ${esc.isEscalated ? 'text-red-900' : 'text-slate-900'} leading-snug">${t.Category}</h4>
-            <p class="text-xs text-slate-600 mt-0.5 line-clamp-1">${t.Description || ''}</p>
-            ${t.Remark ? `<p class="text-[11px] text-amber-700 font-medium mt-0.5">Remark: ${t.Remark}</p>` : ''}
-
-            <div class="flex items-center justify-between mt-2.5 pt-2 border-t ${esc.isEscalated ? 'border-red-200' : 'border-slate-100'} text-[11px] text-slate-500">
-              <span>${t.TicketID} • ${t.AcceptedBy ? `Đang xử lý: <strong>${t.AcceptedBy}</strong>` : `Tạo bởi: ${t.CreatedBy}`}</span>
-              <span class="font-bold ${esc.isEscalated ? 'text-red-700' : 'text-indigo-600'}">Mở xử lý →</span>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // 10. Ticket Detail, Staff Accept, Escalation & Chat
-    function openTicketDetail(ticketId) {
-      activeTicketId = ticketId;
-      const tk = state.tickets.find(t => t.TicketID === ticketId);
-      if (!tk) return;
-
-      const esc = getEscalationInfo(tk);
-      const header = document.getElementById('tdHeader');
-      header.className = esc.isEscalated
-        ? 'p-4 bg-red-600 text-white flex items-start justify-between gap-2 transition-colors'
-        : 'p-4 bg-slate-900 text-white flex items-start justify-between gap-2 transition-colors';
-
-      document.getElementById('tdId').textContent = tk.TicketID;
-      document.getElementById('tdLocation').textContent = tk.LocationArea || tk.RoomNumber;
-      document.getElementById('tdLevelBadge').textContent = esc.label;
-      document.getElementById('tdTitle').textContent = tk.Category;
-      document.getElementById('tdMeta').textContent = `Bộ phận: ${tk.SubDepartment ? `${tk.Department} (${tk.SubDepartment})` : tk.Department} • Tạo bởi: ${tk.CreatedBy}`;
-      document.getElementById('tdTimer').textContent = formatLiveTimer(tk).text;
-
-      document.getElementById('tdDetailsBox').innerHTML = `
-        <div><strong>Chi tiết:</strong> ${tk.Description || 'Không có'}</div>
-        ${tk.Remark ? `<div><strong>Remark:</strong> <span class="text-amber-700 font-medium">${tk.Remark}</span></div>` : ''}
-        <div><strong>Trạng thái:</strong> ${tk.Status} ${tk.AcceptedBy ? `• <strong>Nhân viên nhận:</strong> ${tk.AcceptedBy}` : '(Chưa có nhân viên nhận)'}</div>
-        ${tk.PhotoURL ? `<div class="pt-1"><a href="${tk.PhotoURL}" target="_blank" class="text-indigo-600 underline font-semibold">Xem ảnh đính kèm ban đầu</a></div>` : ''}
+      document.getElementById("detailMeta").innerHTML = `
+        <div><strong>Room:</strong> ${escapeHtml(t.RoomNumber)}</div>
+        <div><strong>Requirement:</strong> ${escapeHtml(t.Category || "-")}</div>
+        <div><strong>Created By:</strong> ${escapeHtml(t.CreatedBy || "-")}</div>
+        <div><strong>Assigned To:</strong> ${escapeHtml(t.AssignedTo || "Unassigned")}</div>
+        <div><strong>Created At:</strong> ${formatTime(t.CreatedAt)}</div>
+        <div><strong>Due At:</strong> ${formatTime(t.DueAt)}</div>
       `;
 
-      const acceptBtn = document.getElementById('btnAcceptTicket');
-      acceptBtn.classList.toggle('hidden', Boolean(tk.AcceptedBy) || tk.Status === 'RESOLVED');
+      document.getElementById("detailDesc").textContent = t.Description || "No additional notes provided.";
 
-      renderChatStream();
-      document.getElementById('ticketDetailModal').classList.remove('hidden');
+      const photoUrl = getTicketAttachment(t);
+      const attachWrap = document.getElementById("detailAttachmentWrap");
+      if (photoUrl) {
+        document.getElementById("detailAttachmentImg").src = photoUrl;
+        document.getElementById("detailAttachmentLink").href = photoUrl;
+        attachWrap.classList.remove("hidden");
+      } else {
+        attachWrap.classList.add("hidden");
+      }
+
+      renderDetailMessages(ticketId);
+      document.getElementById("detailModal").classList.add("open");
     }
 
-    function renderChatStream() {
-      const msgs = state.messages.filter(m => m.TicketID === activeTicketId);
-      const stream = document.getElementById('tdChatStream');
-      stream.innerHTML = msgs.map(m => {
-        const time = new Date(m.Timestamp).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-        if (m.MessageType === 'SYSTEM' || m.MessageType === 'ESCALATION') {
-          return `
-            <div class="text-center my-1.5">
-              <span class="inline-block px-3 py-1 rounded-full text-[11px] ${m.MessageType === 'ESCALATION' ? 'bg-red-100 text-red-800 font-bold' : 'bg-slate-200 text-slate-700'}">
-                ${m.Content} • ${time}
-              </span>
-              ${m.AttachmentURL ? `<div class="mt-1.5 flex justify-center"><img src="${m.AttachmentURL}" class="max-h-40 rounded-xl border border-slate-300" /></div>` : ''}
-            </div>
-          `;
-        }
-        const isMe = m.SenderName === currentUser.FullName;
-        return `
-          <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
-            <span class="text-[10px] text-slate-500 mb-0.5 px-1">${m.SenderName} • ${time}</span>
-            <div class="max-w-[82%] rounded-2xl px-3.5 py-2 text-sm ${isMe ? 'bg-indigo-600 text-white rounded-br-xs' : 'bg-white border border-slate-200 text-slate-800 rounded-bl-xs'} shadow-2xs">
-              ${m.AttachmentURL ? `<img src="${m.AttachmentURL}" class="rounded-xl mb-1.5 max-h-48 object-cover border border-black/10" />` : ''}
-              <p>${m.Content}</p>
-            </div>
-          </div>
-        `;
-      }).join('');
-      stream.scrollTop = stream.scrollHeight;
-    }
+    document.getElementById("btnSaveAssignee").addEventListener("click", async () => {
+      const t = state.tickets.find(item => item.TicketID === state.activeTicketId);
+      if (!t || normalizeStatus(t.Status) === "closed") return;
 
-    async function acceptCurrentTicket() {
-      const tk = state.tickets.find(t => t.TicketID === activeTicketId);
-      if (!tk) return;
-      tk.Status = 'IN_PROGRESS';
-      tk.AcceptedBy = currentUser.FullName;
-      state.messages.push({
-        MessageID: 'MSG-' + Date.now(),
-        TicketID: activeTicketId,
-        SenderName: currentUser.FullName,
-        SenderRole: currentUser.Role,
-        MessageType: 'SYSTEM',
-        Content: `✓ Nhân viên [${currentUser.FullName}] đã nhận xử lý ticket.`,
-        Timestamp: new Date().toISOString()
-      });
-      saveState();
-      openTicketDetail(activeTicketId);
-      refreshAllUI();
-      await callGAS('acceptTicket', { ticketId: activeTicketId, actor: currentUser });
-    }
+      const selectedStaff = document.getElementById("detailAssigneeSelect").value.trim();
+      const now = new Date().toISOString();
+      t.AssignedTo = selectedStaff;
+      t.UpdatedAt = now;
 
-    async function changeTicketStatus(newStatus) {
-      const tk = state.tickets.find(t => t.TicketID === activeTicketId);
-      if (!tk) return;
-      tk.Status = newStatus;
-      if (newStatus === 'RESOLVED') tk.ResolvedAt = new Date().toISOString();
-
-      state.messages.push({
-        MessageID: 'MSG-' + Date.now(),
-        TicketID: activeTicketId,
-        SenderName: currentUser.FullName,
-        SenderRole: currentUser.Role,
-        MessageType: 'SYSTEM',
-        Content: `✓ [${currentUser.FullName}] đã hoàn tất ticket.`,
-        Timestamp: new Date().toISOString()
-      });
-      saveState();
-      closeModal('ticketDetailModal');
-      refreshAllUI();
-      await callGAS('updateTicket', { ticketId: activeTicketId, updates: { Status: newStatus }, actor: currentUser });
-    }
-
-    function handleChatImageSelect(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-      compressImageFile(file, base64 => {
-        chatBase64Photo = base64;
-        document.getElementById('chatImagePreview').src = base64;
-        document.getElementById('chatImagePreviewBar').classList.remove('hidden');
-      });
-    }
-
-    function clearChatImage() {
-      chatBase64Photo = '';
-      document.getElementById('chatImagePreviewBar').classList.add('hidden');
-    }
-
-    async function sendChatMessage() {
-      const input = document.getElementById('chatInput');
-      const text = input.value.trim();
-      if (!text && !chatBase64Photo) return;
-
-      const msgObj = {
-        MessageID: 'MSG-' + Date.now(),
-        TicketID: activeTicketId,
-        SenderID: currentUser.UserID,
-        SenderName: currentUser.FullName,
-        SenderRole: currentUser.Role,
-        MessageType: 'TEXT',
-        Content: text || 'Đã gửi ảnh hiện trường',
-        AttachmentURL: chatBase64Photo,
-        Base64Image: chatBase64Photo,
-        Timestamp: new Date().toISOString()
+      const sysMsg = {
+        MessageID: "MSG-" + Date.now(),
+        TicketID: t.TicketID,
+        SenderID: state.currentUser.UserID,
+        SenderName: state.currentUser.FullName,
+        SenderRole: state.currentUser.Role,
+        MessageType: "SYSTEM",
+        Content: selectedStaff
+          ? `${state.currentUser.FullName} assigned this ticket to ${selectedStaff} (${formatDeptLabel(t.Department)}).`
+          : `${state.currentUser.FullName} cleared the assignee.`,
+        AttachmentURL: "",
+        Timestamp: now
       };
 
-      state.messages.push(msgObj);
+      state.messages.push(sysMsg);
       saveState();
-      input.value = '';
-      clearChatImage();
-      renderChatStream();
+      renderAll();
+      openDetailModal(t.TicketID);
 
-      await callGAS('addMessage', { message: msgObj });
-    }
+      await pushToGoogleSheet({
+        action: "assignTicket",
+        ticket: t,
+        message: sysMsg
+      });
+    });
 
-    // 11. PMS Rooms & Excel Report
-    function renderRooms() {
-      const rooms = state.rooms.filter(r => selectedProperty === 'ALL' || r.PropertyID === selectedProperty);
-      const container = document.getElementById('roomGrid');
-      if (!rooms.length) {
-        container.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">Chưa có danh sách phòng. Bấm "Import PMS" để tải file từ OPERA.</div>`;
+    document.getElementById("btnAcceptTicket").addEventListener("click", () => updateTicketStatus("On process"));
+    document.getElementById("btnCloseTicket").addEventListener("click", () => {
+      const t = state.tickets.find(item => item.TicketID === state.activeTicketId);
+      if (!t) return;
+      if (normalizeStatus(t.Status) !== "On process") {
+        alert("Please click Accept first before closing this task.");
         return;
       }
-      const hkBadge = {
-        CLEAN: 'bg-emerald-100 text-emerald-800',
-        INSPECTED: 'bg-sky-100 text-sky-800',
-        DIRTY: 'bg-rose-100 text-rose-800',
-        OOO: 'bg-slate-800 text-white'
+      updateTicketStatus("closed");
+    });
+
+    async function updateTicketStatus(targetStatus) {
+      const t = state.tickets.find(item => item.TicketID === state.activeTicketId);
+      if (!t) return;
+
+      const currentNorm = normalizeStatus(t.Status);
+      const nextNorm = normalizeStatus(targetStatus);
+
+      if (nextNorm === "closed" && currentNorm !== "On process") {
+        return;
+      }
+
+      const now = new Date().toISOString();
+      t.Status = nextNorm;
+      t.UpdatedAt = now;
+      if (nextNorm === "On process") {
+        if (!t.AssignedTo) t.AssignedTo = state.currentUser.FullName;
+      } else if (nextNorm === "closed") {
+        t.ResolvedAt = now;
+        if (!t.AssignedTo) t.AssignedTo = state.currentUser.FullName;
+      }
+
+      const actionLabel = nextNorm === "On process" ? "accepted (On process)" : "closed";
+      const sysMsg = {
+        MessageID: "MSG-" + Date.now(),
+        TicketID: t.TicketID,
+        SenderID: state.currentUser.UserID,
+        SenderName: state.currentUser.FullName,
+        SenderRole: state.currentUser.Role,
+        MessageType: "SYSTEM",
+        Content: `${state.currentUser.FullName} ${actionLabel} this request.`,
+        AttachmentURL: "",
+        Timestamp: now
       };
-      container.innerHTML = rooms.map(r => `
-        <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-2xs flex flex-col justify-between">
-          <div>
-            <div class="flex items-center justify-between">
-              <span class="text-base font-bold text-slate-900">${r.RoomNumber}</span>
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${hkBadge[r.HK_Status] || 'bg-slate-100'}">${r.HK_Status}</span>
-            </div>
-            <p class="text-[11px] text-slate-500 mt-0.5">${r.RoomType} • ${r.FO_Status}</p>
-            ${r.GuestName ? `<p class="text-xs font-medium text-slate-800 truncate mt-1.5">${r.GuestName}</p>` : ''}
-          </div>
-          <button onclick="document.getElementById('ntLocation').value='Phòng ${r.RoomNumber}'; openCreateTicketForDept('HK', '');" class="mt-2.5 w-full py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-indigo-700 text-[11px] font-semibold">
-            + Tạo Ticket
-          </button>
-        </div>
-      `).join('');
-    }
 
-    async function handlePMSFileUpload(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const ext = file.name.split('.').pop().toLowerCase();
-      const propId = selectedProperty === 'ALL' ? 'RESORT-01' : selectedProperty;
-      let parsedRooms = [];
-
-      if (ext === 'xml') {
-        const text = await file.text();
-        const xml = new DOMParser().parseFromString(text, 'text/xml');
-        xml.querySelectorAll('Room, G_ROOM, Reservation').forEach(n => {
-          const roomNo = n.querySelector('RoomNumber, ROOM, RMNO')?.textContent?.trim();
-          if (roomNo) {
-            parsedRooms.push({
-              PropertyID: propId,
-              RoomNumber: roomNo,
-              RoomType: n.querySelector('RoomType, ROOM_CATEGORY_LABEL')?.textContent?.trim() || 'Standard',
-              FO_Status: n.querySelector('FOStatus, FO_STATUS')?.textContent?.trim() || 'OCC',
-              HK_Status: n.querySelector('HKStatus, HK_STATUS, ROOM_STATUS')?.textContent?.trim() || 'DIRTY',
-              GuestName: n.querySelector('GuestName, FULL_NAME')?.textContent?.trim() || '',
-              VIP_Code: n.querySelector('VIP, VIP_CODE')?.textContent?.trim() || ''
-            });
-          }
-        });
-      } else if (ext === 'txt') {
-        const text = await file.text();
-        text.split(/\r?\n/).slice(1).forEach(line => {
-          const cols = line.includes('|') ? line.split('|') : line.split('\t');
-          if (cols.length >= 2 && /^\d+/.test(cols[0].trim())) {
-            parsedRooms.push({
-              PropertyID: propId,
-              RoomNumber: cols[0].trim(),
-              RoomType: (cols[1] || 'Standard').trim(),
-              FO_Status: (cols[2] || 'OCC').trim(),
-              HK_Status: (cols[3] || 'DIRTY').trim(),
-              GuestName: (cols[4] || '').trim(),
-              VIP_Code: (cols[5] || '').trim()
-            });
-          }
-        });
-      } else {
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf);
-        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
-        rows.forEach(r => {
-          const roomNo = r.RoomNumber || r.Room || r['Số phòng'] || r.ROOM;
-          if (roomNo) {
-            parsedRooms.push({
-              PropertyID: propId,
-              RoomNumber: String(roomNo).trim(),
-              RoomType: r.RoomType || r['Loại phòng'] || 'Standard',
-              FO_Status: r.FO_Status || r.FO || 'OCC',
-              HK_Status: r.HK_Status || r.HK || 'DIRTY',
-              GuestName: r.GuestName || r['Tên khách'] || '',
-              VIP_Code: r.VIP_Code || r.VIP || ''
-            });
-          }
-        });
-      }
-
-      if (!parsedRooms.length) return alert('Không đọc được dữ liệu phòng từ file.');
-      state.rooms = parsedRooms;
+      state.messages.push(sysMsg);
       saveState();
-      renderRooms();
-      alert(`Đã đồng bộ ${parsedRooms.length} phòng lên hệ thống!`);
-      await callGAS('importPMS', { propertyId: propId, rooms: parsedRooms });
-    }
+      renderAll();
 
-    function exportTicketsExcel() {
-      const rows = state.tickets.map(t => ({
-        'Mã Ticket': t.TicketID,
-        'Cơ sở': t.PropertyID,
-        'Bộ phận': t.Department,
-        'Nhánh phụ': t.SubDepartment || '',
-        'Vị trí': t.LocationArea || t.RoomNumber,
-        'Yêu cầu': t.Category,
-        'Chi tiết': t.Description,
-        'Remark': t.Remark || '',
-        'Trạng thái': t.Status,
-        'Cấp xử lý': getEscalationInfo(t).label,
-        'Người tạo': t.CreatedBy,
-        'Nhân viên nhận': t.AcceptedBy || '',
-        'Thời gian tạo': t.CreatedAt,
-        'Hoàn tất lúc': t.ResolvedAt || '',
-        'Link Ảnh': t.PhotoURL || ''
-      }));
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'SARA_Tickets');
-      XLSX.writeFile(wb, `SARA_Tracking_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
-    }
-
-    function renderDashboard() {
-      const depts = ['FO', 'HK', 'ENG', 'FB'];
-      const counts = depts.map(d => state.tickets.filter(t => t.Department === d).length);
-
-      if (charts.dept) charts.dept.destroy();
-      charts.dept = new Chart(document.getElementById('deptChart'), {
-        type: 'bar',
-        data: {
-          labels: ['FO (Tiền sảnh)', 'HK (Buồng phòng)', 'ENG (Kỹ thuật)', 'F&B (Nhà hàng)'],
-          datasets: [{ data: counts, backgroundColor: ['#4f46e5', '#10b981', '#0ea5e9', '#f97316'], borderRadius: 8 }]
-        },
-        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
-      });
-
-      const inTime = state.tickets.filter(t => t.Status !== 'RESOLVED' && !getEscalationInfo(t).isEscalated).length;
-      const esc = state.tickets.filter(t => t.Status !== 'RESOLVED' && getEscalationInfo(t).isEscalated).length;
-      const done = state.tickets.filter(t => t.Status === 'RESOLVED').length;
-
-      if (charts.sla) charts.sla.destroy();
-      charts.sla = new Chart(document.getElementById('slaChart'), {
-        type: 'doughnut',
-        data: {
-          labels: ['Trong hạn (L1)', 'Escalated (Đỏ)', 'Hoàn tất'],
-          datasets: [{ data: [inTime, esc, done], backgroundColor: ['#3b82f6', '#dc2626', '#10b981'] }]
-        }
-      });
-
-      document.getElementById('escalationLogList').innerHTML = state.logs.length
-        ? state.logs.slice(0, 20).map(l => `
-            <div class="py-2.5 flex items-center justify-between gap-2">
-              <div>
-                <span class="font-bold text-slate-800">${l.TicketID}</span>:
-                <span class="text-slate-600">${l.FromLevel} → <strong class="text-red-600">${l.ToLevel}</strong></span>
-                <p class="text-[11px] text-slate-400">${l.Reason}</p>
-              </div>
-              <span class="text-[11px] text-slate-400 shrink-0">${new Date(l.TriggeredAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>
-            </div>
-          `).join('')
-        : '<p class="py-4 text-center text-slate-400">Chưa có sự cố vượt cấp nào.</p>';
-    }
-
-    function runManualEscalationCheck() {
-      enforceTieredEscalation();
-      refreshAllUI();
-      alert('Đã kiểm tra thời gian SLA toàn bộ ticket.');
-    }
-
-    function switchTab(tabName) {
-      ['tickets', 'rooms', 'dashboard', 'settings'].forEach(t => {
-        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
-      });
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const active = btn.dataset.tab === tabName;
-        btn.className = active
-          ? 'nav-btn flex flex-col items-center py-1 px-3 text-indigo-600'
-          : 'nav-btn flex flex-col items-center py-1 px-3 text-slate-400';
-      });
-      if (tabName === 'dashboard') renderDashboard();
-      if (tabName === 'rooms') renderRooms();
-    }
-
-    function refreshAllUI() {
-      renderTickets();
-      renderRooms();
-      if (!document.getElementById('tab-dashboard').classList.contains('hidden')) {
-        renderDashboard();
+      if (nextNorm === "closed") {
+        closeModal("detailModal");
+      } else {
+        openDetailModal(t.TicketID);
       }
-      lucide.createIcons();
+
+      await pushToGoogleSheet({
+        action: "updateTicketStatus",
+        ticket: t,
+        message: sysMsg
+      });
     }
 
-    lucide.createIcons();
+    function renderDetailMessages(ticketId) {
+      const box = document.getElementById("detailMessages");
+      const list = state.messages.filter(m => m.TicketID === ticketId);
+      if (!list.length) {
+        box.innerHTML = `<div style="font-size: 12px; color: var(--muted); text-align: center; padding: 12px;">No updates yet.</div>`;
+        return;
+      }
+      box.innerHTML = list.map(m => `
+        <div class="msg-item ${m.MessageType === "SYSTEM" ? "system" : ""}">
+          <div class="msg-head">
+            <span>${escapeHtml(m.SenderName)}</span>
+            <span>${formatTime(m.Timestamp)}</span>
+          </div>
+          <div>${escapeHtml(m.Content)}</div>
+          ${m.AttachmentURL ? `<img class="msg-img" src="${escapeAttr(m.AttachmentURL)}" alt="Attachment" />` : ""}
+        </div>
+      `).join("");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    document.getElementById("addMessageForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const input = document.getElementById("newMessageInput");
+      const text = input.value.trim();
+      if (!text || !state.activeTicketId) return;
+
+      const msg = {
+        MessageID: "MSG-" + Date.now(),
+        TicketID: state.activeTicketId,
+        SenderID: state.currentUser.UserID,
+        SenderName: state.currentUser.FullName,
+        SenderRole: state.currentUser.Role,
+        MessageType: "TEXT",
+        Content: text,
+        AttachmentURL: "",
+        Timestamp: new Date().toISOString()
+      };
+
+      state.messages.push(msg);
+      saveState();
+      input.value = "";
+      renderDetailMessages(state.activeTicketId);
+
+      await pushToGoogleSheet({
+        action: "addMessage",
+        message: msg
+      });
+    });
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function formatTime(iso) {
+      if (!iso) return "-";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return String(str || "").replace(/'/g, "\\'");
+    }
+
+    // Boot: Always start at login screen and sync latest user/ticket data
+    initState();
+    syncWithGoogleSheet(true);
+    setInterval(() => {
+      syncWithGoogleSheet(true);
+    }, AUTO_SYNC_INTERVAL_MS);
   </script>
 </body>
 </html>
