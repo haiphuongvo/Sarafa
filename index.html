@@ -673,7 +673,7 @@
       <p class="login-sub">Sign in using your UserID and PIN / password from the SARAFA Users sheet.</p>
       <div class="form-group" style="margin-bottom: 12px;">
         <label class="form-label" for="userIdInput">User ID</label>
-        <input id="userIdInput" class="input" type="text" autocomplete="username" placeholder="e.g. Annguyen, Binhtran, Lanngo..." />
+        <input id="userIdInput" class="input" type="text" autocomplete="username" placeholder="e.g. Annguyen, phuongvo, Lanngo..." />
       </div>
       <div class="form-group" style="margin-bottom: 16px;">
         <label class="form-label" for="pinInput">PIN / Password</label>
@@ -966,7 +966,7 @@
       return "badge-new";
     }
 
-    // Password Policy: exactly/at least 8 chars, uppercase, lowercase, number, special char
+    // Password Policy: 8 chars, uppercase, lowercase, number, special char
     function checkPasswordPolicy(pw) {
       const val = String(pw || "");
       return {
@@ -990,6 +990,60 @@
       const s = String(changedFlag === undefined || changedFlag === null ? "" : changedFlag).trim().toUpperCase();
       if (s === "TRUE" || s === "YES" || s === "1" || s === "CHANGED") return false;
       return true;
+    }
+
+    // Flexible credential reader for Users sheet rows (supports PinCode, Password, Pass, PIN, Pin, etc.)
+    function extractCredentialValue(u) {
+      if (!u || typeof u !== "object") return "";
+      const keys = ["PinCode", "Password", "Pass", "PIN", "Pin", "UserPassword", "Code"];
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        if (u[k] !== undefined && u[k] !== null && String(u[k]).trim() !== "") {
+          return String(u[k]).trim();
+        }
+      }
+      // Fallback: check any key containing 'pin' or 'pass'
+      const allKeys = Object.keys(u);
+      for (let i = 0; i < allKeys.length; i++) {
+        const lk = allKeys[i].toLowerCase();
+        if ((lk.indexOf("pin") !== -1 || lk.indexOf("pass") !== -1) && u[allKeys[i]] !== undefined && u[allKeys[i]] !== null) {
+          const v = String(u[allKeys[i]]).trim();
+          if (v !== "") return v;
+        }
+      }
+      return "";
+    }
+
+    function normalizeUserRecord(raw) {
+      const u = raw || {};
+      const uid = String(u.UserID || u.UserId || u.userid || u.Username || "").trim();
+      const pin = extractCredentialValue(u);
+      const fullName = String(u.FullName || u.Name || uid).trim();
+      const propId = String(u.PropertyID || u.Property || "RESORT-01").trim() || "RESORT-01";
+      return {
+        ...u,
+        UserID: uid,
+        PinCode: pin,
+        FullName: fullName,
+        Role: normalizeRoleLevel(u.Role),
+        Department: normalizeDept(u.Department),
+        PropertyID: propId,
+        Active: isUserActive(u),
+        PasswordChanged: !isFirstLoginRequired(u)
+      };
+    }
+
+    function mergeUsersWithSeed(sheetUsers) {
+      const seed = (DEFAULT_DATA.users || []).map(normalizeUserRecord);
+      const incoming = (sheetUsers || []).map(normalizeUserRecord).filter(u => u.UserID);
+      if (!incoming.length) return seed;
+
+      const byId = new Map();
+      // Start with seed users so newly added users in code/cache aren't wiped if sheet lags
+      seed.forEach(u => byId.set(u.UserID.toLowerCase(), u));
+      // Sheet rows take priority when present
+      incoming.forEach(u => byId.set(u.UserID.toLowerCase(), u));
+      return Array.from(byId.values());
     }
 
     // Seed fallback synced with SARA Google Sheet (Users & Tickets)
@@ -1026,7 +1080,8 @@
         { UserID: "Emvo", PinCode: "5555", FullName: "Võ Quốc Em (Kỹ thuật viên)", Role: 1, Department: "ENG", PropertyID: "RESORT-01", Active: true, PasswordChanged: false },
         { UserID: "Hadang", PinCode: "6666", FullName: "Đặng Thu Hà (Nhân viên Buồng phòng)", Role: 1, Department: "HK", PropertyID: "RESORT-01", Active: true, PasswordChanged: false },
         { UserID: "Baohoang", PinCode: "7777", FullName: "Hoàng Gia Bảo (Lễ tân / FO)", Role: 1, Department: "FO", PropertyID: "RESORT-01", Active: true, PasswordChanged: false },
-        { UserID: "Lanngo", PinCode: "8888", FullName: "Ngô Thanh Lan ( Room Service)", Role: 1, Department: "F&B", PropertyID: "RESORT-01", Active: true, PasswordChanged: false }
+        { UserID: "Lanngo", PinCode: "8888", FullName: "Ngô Thanh Lan ( Room Service)", Role: 1, Department: "F&B", PropertyID: "RESORT-01", Active: true, PasswordChanged: false },
+        { UserID: "phuongvo", PinCode: "9999", FullName: "Võ Hải Phương", Role: 2, Department: "ALL", PropertyID: "RESORT-01", Active: true, PasswordChanged: false }
       ],
       tickets: [
         {
@@ -1218,15 +1273,7 @@
           state.properties = parsed.properties || DEFAULT_DATA.properties;
           state.rooms = parsed.rooms || DEFAULT_DATA.rooms;
           state.requirements = normalizeRequirementMap(parsed.requirements || DEFAULT_DATA.requirements);
-          state.users = (parsed.users || DEFAULT_DATA.users).map(u => ({
-            ...u,
-            UserID: String(u.UserID || "").trim(),
-            PinCode: String(u.PinCode || "").trim(),
-            Role: normalizeRoleLevel(u.Role),
-            Department: normalizeDept(u.Department),
-            Active: isUserActive(u),
-            PasswordChanged: !isFirstLoginRequired(u)
-          }));
+          state.users = mergeUsersWithSeed(parsed.users || DEFAULT_DATA.users);
           state.tickets = (parsed.tickets || DEFAULT_DATA.tickets).map(t => ({
             ...t,
             Department: normalizeDept(t.Department),
@@ -1251,7 +1298,7 @@
       state.properties = JSON.parse(JSON.stringify(DEFAULT_DATA.properties));
       state.rooms = JSON.parse(JSON.stringify(DEFAULT_DATA.rooms));
       state.requirements = normalizeRequirementMap(DEFAULT_DATA.requirements);
-      state.users = JSON.parse(JSON.stringify(DEFAULT_DATA.users));
+      state.users = mergeUsersWithSeed(DEFAULT_DATA.users);
       state.tickets = JSON.parse(JSON.stringify(DEFAULT_DATA.tickets));
       state.messages = JSON.parse(JSON.stringify(DEFAULT_DATA.messages));
       saveState();
@@ -1268,27 +1315,41 @@
       }));
     }
 
-    // Sync with Google Sheet via Apps Script Web App
-    async function syncWithGoogleSheet(silent = false) {
+    let isSyncInFlight = false;
+    let lastAutoSyncAt = 0;
+
+    // Auto-sync with Google Sheet via Apps Script Web App (works seamlessly both before & after login)
+    async function syncWithGoogleSheet(silent = false, force = false) {
       const pill = document.getElementById("syncStatus");
       const loginPill = document.getElementById("loginSyncBadge");
 
       if (!APPS_SCRIPT_URL) {
-        renderAll();
+        if (state.currentUser) renderAll();
+        if (loginPill) {
+          loginPill.className = "sync-pill";
+          loginPill.textContent = "● Auto Local Ready";
+        }
         return;
       }
+
+      const now = Date.now();
+      if (isSyncInFlight) return;
+      if (!force && now - lastAutoSyncAt < 3000) return;
+
+      isSyncInFlight = true;
+      lastAutoSyncAt = now;
 
       if (!silent && state.currentUser) {
         pill.className = "sync-pill syncing";
         pill.textContent = "↻ Syncing...";
       }
-      if (loginPill) {
+      if (loginPill && (!silent || !loginPill.dataset.hasSyncedOnce)) {
         loginPill.className = "sync-pill syncing";
-        loginPill.textContent = "↻ Syncing Users...";
+        loginPill.textContent = "↻ Auto-syncing...";
       }
 
       try {
-        const res = await fetch(`${APPS_SCRIPT_URL}?action=getAllData&spreadsheetId=${SPREADSHEET_ID}&ticketsGid=${TICKETS_GID}`);
+        const res = await fetch(`${APPS_SCRIPT_URL}?action=getAllData&spreadsheetId=${SPREADSHEET_ID}&ticketsGid=${TICKETS_GID}&_t=${Date.now()}`);
         const data = await res.json();
         if (data && data.ok) {
           if (Array.isArray(data.properties) && data.properties.length) state.properties = data.properties;
@@ -1297,15 +1358,7 @@
             state.requirements = normalizeRequirementMap(data.requirements);
           }
           if (Array.isArray(data.users) && data.users.length) {
-            state.users = data.users.map(u => ({
-              ...u,
-              UserID: String(u.UserID || "").trim(),
-              PinCode: String(u.PinCode || "").trim(),
-              Role: normalizeRoleLevel(u.Role),
-              Department: normalizeDept(u.Department),
-              Active: isUserActive(u),
-              PasswordChanged: !isFirstLoginRequired(u)
-            }));
+            state.users = mergeUsersWithSeed(data.users);
           }
           if (Array.isArray(data.tickets)) {
             state.tickets = data.tickets.map(t => ({
@@ -1336,8 +1389,9 @@
           pill.textContent = "● Live Sync";
         }
         if (loginPill) {
+          loginPill.dataset.hasSyncedOnce = "1";
           loginPill.className = "sync-pill";
-          loginPill.textContent = "● Sheet Synced";
+          loginPill.textContent = "● Auto-synced";
         }
       } catch (err) {
         if (state.currentUser) {
@@ -1346,8 +1400,10 @@
         }
         if (loginPill) {
           loginPill.className = "sync-pill error";
-          loginPill.textContent = "● Offline Cache";
+          loginPill.textContent = "● Cache Fallback";
         }
+      } finally {
+        isSyncInFlight = false;
       }
     }
 
@@ -1382,7 +1438,7 @@
 
     function handleLogin() {
       const uid = document.getElementById("userIdInput").value.trim();
-      const pin = document.getElementById("pinInput").value;
+      const pin = document.getElementById("pinInput").value.trim();
       const errEl = document.getElementById("loginError");
 
       if (!uid || !pin) {
@@ -1391,17 +1447,24 @@
         return;
       }
 
-      const matchedById = state.users.find(
-        u => String(u.UserID || "").trim().toLowerCase() === uid.toLowerCase() && String(u.PinCode || "").trim() === pin
+      const userById = state.users.find(
+        u => String(u.UserID || "").trim().toLowerCase() === uid.toLowerCase()
       );
 
-      if (!matchedById) {
-        errEl.textContent = "Invalid User ID or PIN / password.";
+      if (!userById) {
+        errEl.textContent = `User "${uid}" was not found. Check UserID or click Sync Now if recently added to Google Sheet.`;
         errEl.style.display = "block";
         return;
       }
 
-      if (!isUserActive(matchedById)) {
+      const storedPin = extractCredentialValue(userById);
+      if (!storedPin || storedPin !== pin) {
+        errEl.textContent = "Invalid PIN / password for this User ID. Check the PinCode / Password column in Users sheet.";
+        errEl.style.display = "block";
+        return;
+      }
+
+      if (!isUserActive(userById)) {
         errEl.textContent = "This user account is inactive (Active = FALSE) and cannot sign in.";
         errEl.style.display = "block";
         return;
@@ -1409,13 +1472,13 @@
 
       errEl.style.display = "none";
 
-      if (isFirstLoginRequired(matchedById)) {
-        state.pendingFirstLoginUser = matchedById;
-        openForceChangeView(matchedById);
+      if (isFirstLoginRequired(userById)) {
+        state.pendingFirstLoginUser = userById;
+        openForceChangeView(userById);
         return;
       }
 
-      completeSignIn(matchedById);
+      completeSignIn(userById);
     }
 
     function openForceChangeView(user) {
@@ -1452,8 +1515,8 @@
       const user = state.pendingFirstLoginUser;
       if (!user) return;
 
-      const pw1 = document.getElementById("newPassInput").value;
-      const pw2 = document.getElementById("confirmPassInput").value;
+      const pw1 = document.getElementById("newPassInput").value.trim();
+      const pw2 = document.getElementById("confirmPassInput").value.trim();
       const errEl = document.getElementById("forceChangeError");
 
       if (!isPasswordValid(pw1)) {
@@ -1462,7 +1525,7 @@
         return;
       }
 
-      if (pw1 === String(user.PinCode || "").trim()) {
+      if (pw1 === extractCredentialValue(user)) {
         errEl.textContent = "New password must be different from your initial PIN / password.";
         errEl.style.display = "block";
         return;
@@ -2242,12 +2305,21 @@
       return String(str || "").replace(/'/g, "\\'");
     }
 
-    // Boot: Always start at login screen and sync latest user/ticket data
+    document.getElementById("userIdInput").addEventListener("focus", () => {
+      syncWithGoogleSheet(true, false);
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        syncWithGoogleSheet(true, false);
+      }
+    });
+
+    // Boot: Always start at login screen and auto-sync latest user/ticket data
     initState();
-    syncWithGoogleSheet(true);
+    syncWithGoogleSheet(true, true);
     setInterval(() => {
-      syncWithGoogleSheet(true);
-    }, AUTO_SYNC_INTERVAL_MS);
+      syncWithGoogleSheet(true, true);
+    }, state.currentUser ? AUTO_SYNC_INTERVAL_MS : 8000);
   </script>
 </body>
 </html>
