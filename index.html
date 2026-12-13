@@ -693,11 +693,11 @@
 
       <div class="form-group" style="margin-bottom: 12px;">
         <label class="form-label" for="newPassInput">New Password</label>
-        <input id="newPassInput" class="input" type="password" autocomplete="new-password" placeholder="8 chars: A-Z, a-z, 0-9, special char" />
+        <input id="newPassInput" class="input" type="password" autocomplete="new-password" placeholder="At least 8 chars: A-Z, a-z, 0-9, special char" />
       </div>
 
       <div class="policy-list">
-        <span id="ruleLen" class="policy-item">• 8 characters</span>
+        <span id="ruleLen" class="policy-item">• At least 8 chars</span>
         <span id="ruleUpper" class="policy-item">• Uppercase (A-Z)</span>
         <span id="ruleLower" class="policy-item">• Lowercase (a-z)</span>
         <span id="ruleNum" class="policy-item">• Number (0-9)</span>
@@ -966,11 +966,11 @@
       return "badge-new";
     }
 
-    // Password Policy: 8 chars, uppercase, lowercase, number, special char
+    // Password Policy: at least 8 chars, uppercase, lowercase, number, special char
     function checkPasswordPolicy(pw) {
       const val = String(pw || "");
       return {
-        lengthOk: val.length === 8,
+        lengthOk: val.length >= 8,
         upperOk: /[A-Z]/.test(val),
         lowerOk: /[a-z]/.test(val),
         numberOk: /[0-9]/.test(val),
@@ -1520,7 +1520,7 @@
       const errEl = document.getElementById("forceChangeError");
 
       if (!isPasswordValid(pw1)) {
-        errEl.textContent = "Password must be 8 characters with uppercase, lowercase, number, and special character.";
+        errEl.textContent = "Password must be at least 8 characters with uppercase, lowercase, number, and special character.";
         errEl.style.display = "block";
         return;
       }
