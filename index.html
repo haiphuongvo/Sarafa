@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SARA Ops" />
+  <title>SARA Ops — Điều phối Vận hành Khách sạn & Resort</title>
+
+  <link rel="manifest" id="pwa-manifest" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .tap-btn { min-height: 44px; transition: transform 0.08s ease, box-shadow 0.15s ease; }
+    .tap-btn:active { transform: scale(0.97); }
+    @keyframes escalate-pulse {
+      0%, 100% { border-color: #dc2626; box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.35); }
+      50% { border-color: #ef4444; box-shadow: 0 0 0 5px rgba(220, 38, 38, 0); }
+    }
+    .escalated-card {
+      background-color: #fef2f2 !important;
+      border: 2px solid #dc2626 !important;
+      animation: escalate-pulse 1.8s infinite;
+    }
+  </style>
+</head>
+<body class="antialiased select-none">
+
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <div id="loginScreen" class="fixed inset-0 z-50 bg-slate-900 text-white flex flex-col justify-between p-5 overflow-y-auto">
+    <div class="max-w-md w-full mx-auto mt-4">
+      <div class="flex items-center gap-3 mb-2">
+        <div class="w-11 h-11 rounded-2xl bg-indigo-500 flex items-center justify-center shadow-lg shadow-indigo-500/30">
+          <i data-lucide="concierge-bell" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">SARA Ops Hub</h1>
+          <p class="text-xs text-slate-400">Hospitality Service Dispatch & Escalation</p>
+        </div>
+      </div>
+
+      <div class="mt-6 bg-slate-800/90 border border-slate-700 rounded-2xl p-5 shadow-xl">
+        <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1 text-center">Đăng nhập bằng Mã PIN (4 số)</label>
+        <div class="flex justify-center gap-3 my-3.5" id="pinDots">
+          <div class="w-4 h-4 rounded-full border-2 border-slate-500"></div>
+          <div class="w-4 h-4 rounded-full border-2 border-slate-500"></div>
+          <div class="w-4 h-4 rounded-full border-2 border-slate-500"></div>
+          <div class="w-4 h-4 rounded-full border-2 border-slate-500"></div>
+        </div>
+        <p id="loginError" class="text-center text-xs text-rose-400 h-4 mb-2"></p>
+
+        <!-- Keypad -->
+        <div class="grid grid-cols-3 gap-2.5 max-w-xs mx-auto">
+          <button onclick="enterPin('1')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">1</button>
+          <button onclick="enterPin('2')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">2</button>
+          <button onclick="enterPin('3')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">3</button>
+          <button onclick="enterPin('4')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">4</button>
+          <button onclick="enterPin('5')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">5</button>
+          <button onclick="enterPin('6')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">6</button>
+          <button onclick="enterPin('7')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">7</button>
+          <button onclick="enterPin('8')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">8</button>
+          <button onclick="enterPin('9')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">9</button>
+          <button onclick="clearPin()" class="tap-btn bg-slate-800 text-slate-400 rounded-xl py-3 text-xs font-medium">XÓA</button>
+          <button onclick="enterPin('0')" class="tap-btn bg-slate-700/80 hover:bg-slate-700 rounded-xl py-3 text-lg font-semibold">0</button>
+          <button onclick="submitPin()" class="tap-btn bg-indigo-600 hover:bg-indigo-500 rounded-xl py-3 text-xs font-bold">VÀO</button>
+        </div>
+
+        <!-- Quick Role Login -->
+        <div class="mt-4 pt-4 border-t border-slate-700/80">
+          <p class="text-[11px] text-slate-400 mb-2 text-center">Đăng nhập nhanh theo cấp bậc:</p>
+          <div class="flex flex-wrap justify-center gap-1.5">
+            <button onclick="quickLogin('1111')" class="px-2.5 py-1.5 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-500/30 text-xs font-medium">1111 • GM</button>
+            <button onclick="quickLogin('2222')" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-medium">2222 • Duty Mgr</button>
+            <button onclick="quickLogin('3333')" class="px-2.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/30 text-xs font-medium">3333 • HOD ENG</button>
+            <button onclick="quickLogin('6666')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-xs font-medium">6666 • Staff HK</button>
+            <button onclick="quickLogin('7777')" class="px-2.5 py-1.5 rounded-lg bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 text-xs font-medium">7777 • Staff FO</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="max-w-md w-full mx-auto text-center text-xs text-slate-400 mt-4">
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px]">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Đã kết nối Google Sheets SARA
+      </span>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col pb-20">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-slate-900 text-white px-4 py-3 shadow-md">
+      <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-indigo-500 flex items-center justify-center shrink-0">
+            <i data-lucide="concierge-bell" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <select id="propertySelector" onchange="switchProperty(this.value)" class="bg-slate-800 text-white text-xs font-semibold rounded-lg px-2 py-1 border border-slate-700 focus:outline-none truncate max-w-[190px] sm:max-w-xs">
+                <option value="RESORT-01">Grand Ocean Resort (250P)</option>
+              </select>
+              <span id="syncIndicator" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0" title="Đã đồng bộ Google Sheets"></span>
+            </div>
+            <p id="currentUserLabel" class="text-[11px] text-slate-300 truncate mt-0.5">Đang tải...</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="requestPushPermission()" id="pushBtn" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 relative" title="Thông báo">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="overdueBadgeCount" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-rose-600 text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+          <button onclick="syncWithBackend(true)" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300" title="Đồng bộ Google Sheets">
+            <i data-lucide="refresh-cw" class="w-4 h-4" id="syncIcon"></i>
+          </button>
+          <button onclick="logout()" class="p-2 rounded-xl bg-slate-800 hover:bg-rose-900/60 text-slate-300" title="Đăng xuất">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 pt-4">
+
+      <!-- ==================== TAB 1: 4 MAIN DEPARTMENT TILES & TICKETS ==================== -->
+      <section id="tab-tickets" class="space-y-4">
+        
+        <!-- 4 MAIN TILES: FO (with Bell sub-branch), HK, ENG, FB -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500">Chọn bộ phận để tạo Ticket nhanh</h2>
+            <span id="syncStatusText" class="text-[11px] text-slate-400">Live Google Sheets</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <!-- TILE 1: FO (+ Bell sub-branch) -->
+            <div onclick="openCreateTicketForDept('FO', '')" class="tap-btn cursor-pointer bg-gradient-to-br from-indigo-600 to-indigo-700 text-white rounded-2xl p-3.5 shadow-md shadow-indigo-600/20 flex flex-col justify-between relative overflow-hidden">
+              <div class="flex items-start justify-between">
+                <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+                  <i data-lucide="concierge-bell" class="w-5 h-5"></i>
+                </div>
+                <span id="tile-count-FO" class="text-2xl font-extrabold leading-none">0</span>
+              </div>
+              <div class="mt-3">
+                <div class="text-sm font-bold">FO • Tiền sảnh</div>
+                <div class="text-[11px] text-indigo-100 mt-0.5 flex items-center justify-between">
+                  <span>Bấm tạo ticket FO</span>
+                  <button type="button" onclick="event.stopPropagation(); openCreateTicketForDept('FO', 'Bell')" class="px-2 py-0.5 rounded-md bg-white text-indigo-700 font-bold text-[10px] shadow-xs hover:bg-indigo-50">
+                    + Bell (<span id="tile-count-BELL">0</span>)
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- TILE 2: HK (Housekeeping - NO AC) -->
+            <div onclick="openCreateTicketForDept('HK', '')" class="tap-btn cursor-pointer bg-gradient-to-br from-emerald-600 to-emerald-700 text-white rounded-2xl p-3.5 shadow-md shadow-emerald-600/20 flex flex-col justify-between">
+              <div class="flex items-start justify-between">
+                <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+                  <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <span id="tile-count-HK" class="text-2xl font-extrabold leading-none">0</span>
+              </div>
+              <div class="mt-3">
+                <div class="text-sm font-bold">HK • Buồng phòng</div>
+                <div class="text-[11px] text-emerald-100 mt-0.5">Dọn phòng, khăn, amenity</div>
+              </div>
+            </div>
+
+            <!-- TILE 3: ENG (Engineering - AC, Leaking, Power...) -->
+            <div onclick="openCreateTicketForDept('ENG', '')" class="tap-btn cursor-pointer bg-gradient-to-br from-sky-600 to-sky-700 text-white rounded-2xl p-3.5 shadow-md shadow-sky-600/20 flex flex-col justify-between">
+              <div class="flex items-start justify-between">
+                <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+                  <i data-lucide="wrench" class="w-5 h-5"></i>
+                </div>
+                <span id="tile-count-ENG" class="text-2xl font-extrabold leading-none">0</span>
+              </div>
+              <div class="mt-3">
+                <div class="text-sm font-bold">ENG • Kỹ thuật</div>
+                <div class="text-[11px] text-sky-100 mt-0.5">AC, leaking, điện nước...</div>
+              </div>
+            </div>
+
+            <!-- TILE 4: FB (Food & Beverage) -->
+            <div onclick="openCreateTicketForDept('FB', '')" class="tap-btn cursor-pointer bg-gradient-to-br from-amber-500 to-orange-600 text-white rounded-2xl p-3.5 shadow-md shadow-orange-600/20 flex flex-col justify-between">
+              <div class="flex items-start justify-between">
+                <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+                  <i data-lucide="utensils" class="w-5 h-5"></i>
+                </div>
+                <span id="tile-count-FB" class="text-2xl font-extrabold leading-none">0</span>
+              </div>
+              <div class="mt-3">
+                <div class="text-sm font-bold">F&B • Nhà hàng</div>
+                <div class="text-[11px] text-orange-100 mt-0.5">Room service, setup, minibar</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Escalation & Status Filter Bar -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+          <button onclick="setDeptFilter('ALL')" data-dept="ALL" class="dept-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white shrink-0">Tất cả (<span id="chip-all">0</span>)</button>
+          <button onclick="setDeptFilter('ESCALATED')" data-dept="ESCALATED" class="dept-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 border border-rose-200 shrink-0">🚨 Escalated (<span id="chip-esc">0</span>)</button>
+          <button onclick="setDeptFilter('FO')" data-dept="FO" class="dept-chip px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 shrink-0">FO & Bell</button>
+          <button onclick="setDeptFilter('HK')" data-dept="HK" class="dept-chip px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 shrink-0">HK</button>
+          <button onclick="setDeptFilter('ENG')" data-dept="ENG" class="dept-chip px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 shrink-0">ENG</button>
+          <button onclick="setDeptFilter('FB')" data-dept="FB" class="dept-chip px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 shrink-0">F&B</button>
+          <button onclick="setDeptFilter('RESOLVED')" data-dept="RESOLVED" class="dept-chip px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 shrink-0">Đã xong</button>
+        </div>
+
+        <!-- Search + Export Action Bar -->
+        <div class="flex gap-2">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-3"></i>
+            <input id="ticketSearch" oninput="renderTickets()" type="text" placeholder="Tìm phòng, vị trí, yêu cầu, mã ticket..." class="w-full pl-9 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-indigo-500" />
+          </div>
+          <button onclick="exportTicketsExcel()" class="tap-btn px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shrink-0 shadow-xs">
+            <i data-lucide="download" class="w-4 h-4"></i> Xuất Excel
+          </button>
+        </div>
+
+        <!-- Ticket Feed -->
+        <div id="ticketList" class="space-y-2.5 pb-6"></div>
+      </section>
+
+      <!-- ==================== TAB 2: ROOMS & PMS SYNC ==================== -->
+      <section id="tab-rooms" class="hidden space-y-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Danh sách Phòng & Đồng bộ OPERA PMS</h2>
+            <p class="text-xs text-slate-500">Import file .xml, .txt, .xlsx, .csv từ PMS để cập nhật trạng thái phòng</p>
+          </div>
+          <label class="tap-btn cursor-pointer px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow-xs">
+            <i data-lucide="upload-cloud" class="w-4 h-4"></i> Import PMS (XML/TXT/XLSX)
+            <input type="file" id="pmsFileInput" accept=".xml,.txt,.xlsx,.xls,.csv" onchange="handlePMSFileUpload(event)" class="hidden" />
+          </label>
+        </div>
+        <div id="roomGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
+      </section>
+
+      <!-- ==================== TAB 3: DASHBOARD & ESCALATION ==================== -->
+      <section id="tab-dashboard" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base font-bold text-slate-800">Thống kê & Lịch sử Escalation (15p/cấp)</h2>
+            <p class="text-xs text-slate-500">Nhân viên → (+15p) Duty Manager → (+15p) HOD → (+15p) GM</p>
+          </div>
+          <button onclick="exportTicketsExcel()" class="tap-btn px-3 py-2 bg-slate-900 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Xuất Báo cáo
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <h3 class="text-xs font-bold uppercase text-slate-500 mb-3">Số lượng Ticket theo Bộ phận</h3>
+            <canvas id="deptChart" height="200"></canvas>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <h3 class="text-xs font-bold uppercase text-slate-500 mb-3">Tình trạng SLA & Vượt cấp</h3>
+            <canvas id="slaChart" height="200"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-800">Nhật ký Leo thang Tự động (Escalation Logs)</h3>
+            <button onclick="runManualEscalationCheck()" class="text-xs text-indigo-600 font-semibold hover:underline">Quét SLA ngay</button>
+          </div>
+          <div id="escalationLogList" class="divide-y divide-slate-100 text-xs"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: SETTINGS & GOOGLE SHEET ==================== -->
+      <section id="tab-settings" class="hidden space-y-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+          <h2 class="text-base font-bold text-slate-800">Kết nối Google Sheets & Apps Script</h2>
+          <p class="text-xs text-slate-500">WebApp đã được cấu hình sẵn URL Apps Script của bạn để lưu trực tiếp mọi ticket vào Google Sheets.</p>
+          <input id="gasUrlInput" type="url" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-xs font-mono bg-slate-50" />
+          <div class="flex flex-wrap gap-2">
+            <button onclick="saveGasUrl()" class="tap-btn px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold">Cập nhật & Đồng bộ</button>
+            <a href="https://docs.google.com/spreadsheets/d/1jZ70sT7RBUoKGcX3OHhubZDi1GjKLZoek80x1aBR20o/edit?gid=1380196351#gid=1380196351" target="_blank" class="tap-btn px-4 py-2 bg-emerald-600 text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5">
+              <i data-lucide="external-link" class="w-4 h-4"></i> Mở File Google Sheets
+            </a>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+          <h3 class="text-sm font-bold text-slate-800 mb-2">Quy tắc Leo thang (Escalation) & Phân quyền</h3>
+          <ul class="text-xs text-slate-600 space-y-1.5 list-disc pl-4">
+            <li><strong>0 – 15 phút đầu:</strong> Giao cho <strong>Nhân viên bộ phận</strong> nhận việc và xử lý.</li>
+            <li><strong>Sau 15 phút chưa xong:</strong> Chuyển màu <strong>ĐỎ</strong>, tự động escalate lên <strong>Duty Manager (DM)</strong>.</li>
+            <li><strong>Sau 30 phút (+15p tiếp):</strong> Tiếp tục escalate lên <strong>Trưởng bộ phận (HOD)</strong>.</li>
+            <li><strong>Sau 45 phút (+15p tiếp):</strong> Escalate lên cấp cao nhất <strong>General Manager (GM)</strong>.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-2 py-1.5 flex justify-around items-center">
+      <button onclick="switchTab('tickets')" data-tab="tickets" class="nav-btn flex flex-col items-center py-1 px-3 text-indigo-600">
+        <i data-lucide="layout-grid" class="w-5 h-5"></i>
+        <span class="text-[10px] font-semibold mt-0.5">4 Bộ phận</span>
+      </button>
+      <button onclick="switchTab('rooms')" data-tab="rooms" class="nav-btn flex flex-col items-center py-1 px-3 text-slate-400">
+        <i data-lucide="bed-double" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium mt-0.5">Phòng / PMS</span>
+      </button>
+      <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex flex-col items-center py-1 px-3 text-slate-400">
+        <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium mt-0.5">Báo cáo SLA</span>
+      </button>
+      <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn flex flex-col items-center py-1 px-3 text-slate-400">
+        <i data-lucide="settings" class="w-5 h-5"></i>
+        <span class="text-[10px] font-medium mt-0.5">Cấu hình</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODAL: CREATE TICKET (DEPARTMENT SPECIFIC) ==================== -->
+  <div id="newTicketModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl p-5 max-h-[92vh] overflow-y-auto space-y-3.5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <span id="modalDeptBadge" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">BỘ PHẬN</span>
+          <h3 id="modalDeptTitle" class="text-base font-bold text-slate-900 mt-0.5">Tạo Ticket Yêu cầu</h3>
+        </div>
+        <button onclick="closeModal('newTicketModal')" class="p-1.5 rounded-lg bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- 1. Bộ phận được yêu cầu (Locked or selectable, with Bell sub-branch if FO) -->
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Bộ phận được yêu cầu *</label>
+          <select id="ntDept" onchange="onModalDeptChange(this.value)" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold bg-white">
+            <option value="FO">FO (Tiền sảnh)</option>
+            <option value="HK">HK (Buồng phòng)</option>
+            <option value="ENG">ENG (Kỹ thuật)</option>
+            <option value="FB">F&B (Nhà hàng)</option>
+          </select>
+        </div>
+
+        <div id="subDeptWrapper" class="hidden">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nhánh trong FO</label>
+          <select id="ntSubDept" onchange="populateCategoryOptions('FO', this.value)" class="w-full px-3 py-2.5 border border-indigo-300 rounded-xl text-sm font-semibold bg-indigo-50 text-indigo-900">
+            <option value="">FO Chung (Lễ tân / Concierge)</option>
+            <option value="Bell">Bell (Hành lý / Buggy / Đón tiễn)</option>
+          </select>
+        </div>
+
+        <div id="locationWrapper">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Vị trí / Số phòng *</label>
+          <input id="ntLocation" type="text" placeholder="VD: Phòng 101, Villa 12, Lobby..." class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold" />
+        </div>
+      </div>
+
+      <!-- 2. Yêu cầu (Strict per-department catalog — HK never has AC!) -->
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Yêu cầu cụ thể *</label>
+        <select id="ntCategory" class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm font-medium bg-white"></select>
+      </div>
+
+      <!-- 3. Chi tiết -->
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Chi tiết yêu cầu *</label>
+        <textarea id="ntDetail" rows="2" placeholder="Mô tả chi tiết tình trạng hoặc nội dung cần xử lý..." class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"></textarea>
+      </div>
+
+      <!-- 4. Remark -->
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Remark (Ghi chú thêm / Lưu ý khách)</label>
+        <input id="ntRemark" type="text" placeholder="VD: Khách VIP1, khách đang ở trong phòng, cần gấp..." class="w-full px-3 py-2.5 border border-slate-300 rounded-xl text-sm" />
+      </div>
+
+      <!-- 5. Update ảnh (Optional) -->
+      <div>
+        <label class="block text-xs font-semibold text-slate-600 mb-1">Đính kèm ảnh hiện trường (Tùy chọn)</label>
+        <div class="flex items-center gap-3">
+          <label class="tap-btn cursor-pointer px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold inline-flex items-center gap-1.5 border border-slate-200">
+            <i data-lucide="camera" class="w-4 h-4"></i> Chụp / Chọn ảnh
+            <input type="file" id="ntPhotoInput" accept="image/*" capture="environment" onchange="handleNewTicketPhoto(event)" class="hidden" />
+          </label>
+          <div id="ntPhotoPreviewBox" class="hidden flex items-center gap-2">
+            <img id="ntPhotoPreview" src="" class="w-11 h-11 rounded-lg object-cover border border-slate-300" />
+            <button type="button" onclick="clearNewTicketPhoto()" class="text-xs text-rose-600 font-semibold">Xóa</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="submitTicketBtn" onclick="submitNewTicket()" class="w-full tap-btn py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-bold shadow-lg shadow-indigo-600/20">
+        Gửi Ticket & Lưu lên Google Sheets
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: TICKET DETAIL, ACCEPT & CHAT ==================== -->
+  <div id="ticketDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-xl rounded-t-3xl sm:rounded-2xl flex flex-col max-h-[92vh] shadow-2xl overflow-hidden">
+      <!-- Header (Turns Red when Escalated) -->
+      <div id="tdHeader" class="p-4 bg-slate-900 text-white flex items-start justify-between gap-2 transition-colors">
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="tdId" class="text-xs font-mono bg-black/30 px-2 py-0.5 rounded">TK-1001</span>
+            <span id="tdLocation" class="text-sm font-bold">Vị trí</span>
+            <span id="tdLevelBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400 text-slate-900">Nhân viên</span>
+          </div>
+          <h3 id="tdTitle" class="text-sm font-semibold mt-1">Tiêu đề sự cố</h3>
+          <p id="tdMeta" class="text-[11px] text-white/80 mt-0.5"></p>
+        </div>
+        <button onclick="closeModal('ticketDetailModal')" class="p-1.5 rounded-lg bg-black/25 text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- Ticket Info & Action Bar -->
+      <div class="p-3 bg-slate-50 border-b border-slate-200 space-y-2">
+        <div id="tdDetailsBox" class="text-xs text-slate-700 bg-white p-2.5 rounded-xl border border-slate-200 space-y-1"></div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <button id="btnAcceptTicket" onclick="acceptCurrentTicket()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-bold shadow-2xs">✓ Nhận xử lý</button>
+            <button onclick="changeTicketStatus('RESOLVED')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold shadow-2xs">✓ Hoàn tất</button>
+          </div>
+          <span id="tdTimer" class="text-xs font-mono font-bold text-rose-600">--:--</span>
+        </div>
+      </div>
+
+      <!-- Chat & Log Stream -->
+      <div id="tdChatStream" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-100/80 min-h-[210px]"></div>
+
+      <!-- Image Preview Bar -->
+      <div id="chatImagePreviewBar" class="hidden px-4 py-2 bg-indigo-50 border-t border-indigo-100 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <img id="chatImagePreview" src="" class="w-10 h-10 object-cover rounded-lg border border-indigo-200" />
+          <span class="text-xs text-indigo-800 font-medium">Ảnh đính kèm cập nhật</span>
+        </div>
+        <button onclick="clearChatImage()" class="text-xs text-rose-600 font-semibold">Xóa ảnh</button>
+      </div>
+
+      <!-- Chat Input Bar -->
+      <div class="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
+        <label class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 cursor-pointer shrink-0" title="Chụp / Chọn ảnh">
+          <i data-lucide="camera" class="w-5 h-5"></i>
+          <input type="file" accept="image/*" capture="environment" onchange="handleChatImageSelect(event)" class="hidden" />
+        </label>
+        <input id="chatInput" type="text" placeholder="Nhập cập nhật tiến độ hoặc trao đổi..." onkeydown="if(event.key==='Enter') sendChatMessage()" class="flex-1 px-3 py-2.5 bg-slate-100 rounded-xl text-sm focus:outline-none focus:bg-white focus:ring-2 focus:ring-indigo-500" />
+        <button onclick="sendChatMessage()" class="p-2.5 rounded-xl bg-indigo-600 text-white shrink-0">
+          <i data-lucide="send" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+  <script>
+    // 1. Pre-configured User Google Apps Script URL
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyzS_LnPXwdqIbhFd-cVBlzQKvxUT_Sj6FeDXQatPwnAfb-0ib5h87EAGqux0VyhAl_/exec';
+
+    // 2. Strict Department Request Catalog (HK has NO AC; ENG has AC, leaking, etc.; FO has Bell sub-branch)
+    const DEPT_CATALOG = {
+      FO: {
+        label: 'FO • Tiền sảnh',
+        badgeClass: 'bg-indigo-100 text-indigo-800',
+        general: [
+          'Check-in / Check-out hỗ trợ tại phòng',
+          'Gia hạn phòng (Extend Stay) / Đổi phòng',
+          'Thanh toán / Hóa đơn / Folio',
+          'Khiếu nại dịch vụ / Guest Feedback',
+          'Đặt xe sân bay / Tour / Concierge',
+          'Khóa thẻ từ / Mất chìa khóa phòng',
+          'Yêu cầu khác (FO)'
+        ],
+        Bell: [
+          'Nhận & Chuyển hành lý Check-in (Luggage Up)',
+          'Lấy hành lý Check-out (Luggage Down)',
+          'Gửi / Trả hành lý kho (Luggage Storage)',
+          'Điều xe Buggy đón / tiễn khách',
+          'Giao bưu phẩm / Hoa / Thư tận phòng',
+          'Hỗ trợ mở cửa / Đón khách sảnh chính'
+        ]
+      },
+      HK: {
+        label: 'HK • Buồng phòng',
+        badgeClass: 'bg-emerald-100 text-emerald-800',
+        general: [
+          'Dọn phòng gấp (Rush Room / VIP Arrival)',
+          'Dọn phòng lưu trú (Make Up Room)',
+          'Dọn vệ sinh khu vực công cộng / Tràn nước sàn',
+          'Bổ sung khăn tắm / Áo choàng / Thảm chân',
+          'Bổ sung Amenity (Bàn chải, dầu gội, giấy vệ sinh...)',
+          'Thêm gối / Chăn / Ga giường / Extra Bed / Baby Cot',
+          'Thu gom đồ giặt ủi (Laundry Pickup)',
+          'Kiểm tra minibar / Đồ thất lạc (Lost & Found)'
+        ]
+      },
+      ENG: {
+        label: 'ENG • Kỹ thuật',
+        badgeClass: 'bg-sky-100 text-sky-800',
+        general: [
+          'AC / Máy lạnh không mát / Chảy nước / Báo lỗi',
+          'Leaking / Rò rỉ nước (Vòi sen, bồn rửa, trần, ống nước)',
+          'Mất điện / Nhảy CB / Ổ cắm hỏng',
+          'Đèn cháy / Hỏng công tắc chiếu sáng',
+          'Tivi / Wifi / Điện thoại phòng không hoạt động',
+          'Két sắt (Safe box) / Khóa cửa điện tử lỗi',
+          'Nước nóng lạnh / Bồn cầu nghẹt / Thoát sàn chậm',
+          'Bảo trì hồ bơi / Thiết bị sân vườn / Cửa kính'
+        ]
+      },
+      FB: {
+        label: 'F&B • Nhà hàng',
+        badgeClass: 'bg-orange-100 text-orange-800',
+        general: [
+          'Order Room Service / In-Room Dining',
+          'Thu dọn khay / Bát đĩa Room Service tại phòng',
+          'Bổ sung nước suối / Trà / Cà phê / Đá viên',
+          'Setup Welcome Fruit / Bánh sinh nhật / Honeymoon',
+          'Hỗ trợ đặt bàn nhà hàng / Yêu cầu ăn kiêng',
+          'Refill Minibar theo yêu cầu khách'
+        ]
+      }
+    };
+
+    // 3. Dynamic PWA Manifest
+    (function setupPWA() {
+      const manifest = {
+        name: "SARA Ops Hub — Resort Operations",
+        short_name: "SARA Ops",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#0f172a",
+        icons: [{
+          src: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f46e5'/%3E%3Ctext x='50' y='64' font-size='48' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='bold'%3ES%3C/text%3E%3C/svg%3E",
+          sizes: "192x192",
+          type: "image/svg+xml"
+        }]
+      };
+      const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+      document.getElementById('pwa-manifest').setAttribute('href', URL.createObjectURL(blob));
+    })();
+
+    // 4. State Management
+    const STORAGE_KEY = 'SARA_OPS_V2_STATE';
+    let pinBuffer = '';
+    let currentUser = null;
+    let selectedProperty = 'RESORT-01';
+    let deptFilter = 'ALL';
+    let activeTicketId = null;
+    let newTicketBase64Photo = '';
+    let chatBase64Photo = '';
+    let charts = {};
+
+    const DEFAULT_USERS = [
+      { UserID: 'U001', PinCode: '1111', FullName: 'Nguyễn Văn An (GM)', Role: 'GM', Department: 'ALL', PropertyID: 'ALL' },
+      { UserID: 'U002', PinCode: '2222', FullName: 'Trần Thị Bình (Duty Manager)', Role: 'DM', Department: 'ALL', PropertyID: 'RESORT-01' },
+      { UserID: 'U003', PinCode: '3333', FullName: 'Lê Hoàng Cường (HOD ENG)', Role: 'HOD', Department: 'ENG', PropertyID: 'RESORT-01' },
+      { UserID: 'U004', PinCode: '4444', FullName: 'Phạm Minh Dung (HOD HK)', Role: 'HOD', Department: 'HK', PropertyID: 'RESORT-01' },
+      { UserID: 'U005', PinCode: '5555', FullName: 'Võ Quốc Em (NV Kỹ thuật)', Role: 'STAFF', Department: 'ENG', PropertyID: 'RESORT-01' },
+      { UserID: 'U006', PinCode: '6666', FullName: 'Đặng Thu Hà (NV Buồng phòng)', Role: 'STAFF', Department: 'HK', PropertyID: 'RESORT-01' },
+      { UserID: 'U007', PinCode: '7777', FullName: 'Hoàng Gia Bảo (NV FO / Bell)', Role: 'STAFF', Department: 'FO', PropertyID: 'RESORT-01' },
+      { UserID: 'U008', PinCode: '8888', FullName: 'Ngô Thanh Lan (NV F&B)', Role: 'STAFF', Department: 'FB', PropertyID: 'RESORT-01' }
+    ];
+
+    function buildInitialState() {
+      return {
+        gasUrl: localStorage.getItem('SARA_GAS_URL_V2') || DEFAULT_GAS_URL,
+        properties: [
+          { PropertyID: 'RESORT-01', PropertyName: 'Grand Ocean Resort & Spa (250P)' },
+          { PropertyID: 'RESORT-02', PropertyName: 'Highland Boutique Resort (120P)' }
+        ],
+        rooms: [],
+        tickets: [],
+        messages: [],
+        logs: []
+      };
+    }
+
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || buildInitialState();
+    if (!state.gasUrl) state.gasUrl = DEFAULT_GAS_URL;
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // 5. PIN Login
+    function enterPin(d) {
+      if (pinBuffer.length >= 4) return;
+      pinBuffer += d;
+      updatePinDots();
+      if (pinBuffer.length === 4) setTimeout(submitPin, 100);
+    }
+    function clearPin() {
+      pinBuffer = '';
+      document.getElementById('loginError').textContent = '';
+      updatePinDots();
+    }
+    function updatePinDots() {
+      const dots = document.getElementById('pinDots').children;
+      for (let i = 0; i < 4; i++) {
+        dots[i].className = i < pinBuffer.length
+          ? 'w-4 h-4 rounded-full bg-indigo-400 border-2 border-indigo-400'
+          : 'w-4 h-4 rounded-full border-2 border-slate-500';
+      }
+    }
+    function quickLogin(pin) {
+      pinBuffer = pin;
+      updatePinDots();
+      submitPin();
+    }
+    async function submitPin() {
+      const user = DEFAULT_USERS.find(u => u.PinCode === pinBuffer);
+      if (!user) {
+        document.getElementById('loginError').textContent = 'Mã PIN không đúng (1111, 2222, 3333, 6666, 7777)';
+        pinBuffer = '';
+        updatePinDots();
+        return;
+      }
+      currentUser = user;
+      document.getElementById('loginScreen').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+
+      const propSel = document.getElementById('propertySelector');
+      if (user.PropertyID === 'ALL') {
+        propSel.innerHTML = `<option value="ALL">Tất cả cơ sở (Chuỗi Resort)</option>` +
+          state.properties.map(p => `<option value="${p.PropertyID}">${p.PropertyName}</option>`).join('');
+        selectedProperty = 'RESORT-01';
+        propSel.value = 'RESORT-01';
+      } else {
+        const p = state.properties.find(x => x.PropertyID === user.PropertyID) || state.properties[0];
+        propSel.innerHTML = `<option value="${p.PropertyID}">${p.PropertyName}</option>`;
+        selectedProperty = p.PropertyID;
+      }
+
+      document.getElementById('currentUserLabel').textContent = `${user.FullName} • [${user.Role}]`;
+      document.getElementById('gasUrlInput').value = state.gasUrl;
+      await syncWithBackend(true);
+    }
+    function logout() {
+      currentUser = null;
+      clearPin();
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+
+    // 6. Google Sheets & Apps Script Sync
+    function saveGasUrl() {
+      const url = document.getElementById('gasUrlInput').value.trim();
+      if (!url) return;
+      state.gasUrl = url;
+      localStorage.setItem('SARA_GAS_URL_V2', url);
+      saveState();
+      syncWithBackend(true);
+    }
+
+    async function callGAS(action, payload = {}) {
+      const url = state.gasUrl || DEFAULT_GAS_URL;
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, ...payload })
+        });
+        const json = await res.json();
+        return json.ok ? json.data : null;
+      } catch (e) {
+        console.warn('GAS request error:', e);
+        return null;
+      }
+    }
+
+    async function syncWithBackend(showSpin) {
+      const icon = document.getElementById('syncIcon');
+      const statusText = document.getElementById('syncStatusText');
+      if (showSpin && icon) icon.classList.add('animate-spin');
+      if (statusText) statusText.textContent = 'Đang đồng bộ Sheet...';
+
+      const data = await callGAS('getBootstrapData', { propertyId: selectedProperty });
+      if (data && Array.isArray(data.tickets)) {
+        if (data.properties && data.properties.length) state.properties = data.properties;
+        if (data.rooms) state.rooms = data.rooms;
+        state.tickets = data.tickets;
+        if (data.messages) state.messages = data.messages;
+        if (data.logs) state.logs = data.logs;
+        saveState();
+        if (statusText) statusText.textContent = 'Đã đồng bộ • ' + new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        document.getElementById('syncIndicator').className = 'w-2 h-2 rounded-full bg-emerald-400 shrink-0';
+      } else {
+        if (statusText) statusText.textContent = 'Chế độ Offline (Local)';
+        document.getElementById('syncIndicator').className = 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+      }
+
+      enforceTieredEscalation();
+      refreshAllUI();
+      if (showSpin && icon) setTimeout(() => icon.classList.remove('animate-spin'), 350);
+    }
+
+    // 7. 15-Minute Tiered Escalation Engine:
+    // 0-15m: L1_STAFF (Nhân viên)
+    // 15-30m: L2_DM (Duty Manager) -> RED
+    // 30-45m: L3_HOD (HOD) -> RED
+    // >45m: L4_GM (GM) -> RED
+    function getEscalationInfo(ticket) {
+      if (ticket.Status === 'RESOLVED' || ticket.Status === 'CLOSED') {
+        return { level: ticket.EscalationLevel || 'L1_STAFF', label: 'Hoàn tất', isEscalated: false, elapsedMins: 0 };
+      }
+      const createdMs = new Date(ticket.CreatedAt).getTime();
+      const elapsedMins = isNaN(createdMs) ? 0 : Math.floor((Date.now() - createdMs) / 60000);
+
+      if (elapsedMins >= 45) {
+        return { level: 'L4_GM', label: 'GM (Cấp 4)', isEscalated: true, elapsedMins };
+      }
+      if (elapsedMins >= 30) {
+        return { level: 'L3_HOD', label: 'HOD (Cấp 3)', isEscalated: true, elapsedMins };
+      }
+      if (elapsedMins >= 15) {
+        return { level: 'L2_DM', label: 'Duty Manager (Cấp 2)', isEscalated: true, elapsedMins };
+      }
+      return { level: 'L1_STAFF', label: 'Nhân viên (Cấp 1)', isEscalated: false, elapsedMins };
+    }
+
+    function enforceTieredEscalation() {
+      let changed = false;
+      state.tickets.forEach(t => {
+        if (t.Status === 'RESOLVED' || t.Status === 'CLOSED') return;
+        const info = getEscalationInfo(t);
+        if (info.isEscalated && (t.EscalationLevel !== info.level || t.Status !== 'ESCALATED')) {
+          const old = t.EscalationLevel || 'L1_STAFF';
+          t.EscalationLevel = info.level;
+          t.Status = 'ESCALATED';
+          state.logs.unshift({
+            LogID: 'ESC-' + Date.now(),
+            TicketID: t.TicketID,
+            PropertyID: t.PropertyID,
+            FromLevel: old,
+            ToLevel: info.level,
+            Reason: `Quá ${info.elapsedMins} phút chưa hoàn tất`,
+            TriggeredAt: new Date().toISOString()
+          });
+          changed = true;
+          triggerBrowserNotification(`🚨 ESCALATED: ${t.LocationArea || t.RoomNumber}`, `${t.Category} đã chuyển lên ${info.label}`);
+        }
+      });
+      if (changed) saveState();
+    }
+
+    function formatLiveTimer(ticket) {
+      if (ticket.Status === 'RESOLVED' || ticket.Status === 'CLOSED') {
+        return { text: 'Đã hoàn tất', isRed: false };
+      }
+      const createdMs = new Date(ticket.CreatedAt).getTime();
+      if (isNaN(createdMs)) return { text: '15:00', isRed: false };
+      const elapsedSec = Math.floor((Date.now() - createdMs) / 1000);
+      const pad = n => String(n).padStart(2, '0');
+
+      if (elapsedSec < 900) {
+        // Counting down 15 minutes for L1 Staff
+        const rem = 900 - elapsedSec;
+        return { text: `Còn ${pad(Math.floor(rem / 60))}:${pad(rem % 60)}`, isRed: false };
+      } else {
+        // Over 15 mins -> Escalated Red! Show elapsed mins & next escalation countdown
+        const overSec = elapsedSec - 900;
+        const overMins = Math.floor(elapsedSec / 60);
+        return { text: `Quá hạn ${overMins}p (${pad(Math.floor(overSec / 60))}:${pad(overSec % 60)})`, isRed: true };
+      }
+    }
+
+    // Live 1-second timer tick
+    setInterval(() => {
+      if (!currentUser) return;
+      enforceTieredEscalation();
+      document.querySelectorAll('[data-ticket-timer]').forEach(el => {
+        const tk = state.tickets.find(x => x.TicketID === el.dataset.ticketTimer);
+        if (!tk) return;
+        const t = formatLiveTimer(tk);
+        el.textContent = t.text;
+        el.className = t.isRed ? 'text-xs font-mono font-extrabold text-red-600' : 'text-xs font-mono font-semibold text-emerald-700';
+      });
+      if (activeTicketId) {
+        const activeTk = state.tickets.find(x => x.TicketID === activeTicketId);
+        if (activeTk) {
+          const t = formatLiveTimer(activeTk);
+          document.getElementById('tdTimer').textContent = t.text;
+        }
+      }
+    }, 1000);
+
+    // Auto-refresh from Google Sheets every 30s
+    setInterval(() => {
+      if (currentUser) syncWithBackend(false);
+    }, 30000);
+
+    function requestPushPermission() {
+      if (!('Notification' in window)) return alert('Trình duyệt chưa hỗ trợ thông báo.');
+      Notification.requestPermission().then(p => {
+        if (p === 'granted') triggerBrowserNotification('SARA Ops Hub', 'Đã bật thông báo điều phối & Escalation!');
+      });
+    }
+    function triggerBrowserNotification(title, body) {
+      if ('Notification' in window && Notification.permission === 'granted') {
+        new Notification(title, { body });
+      }
+    }
+
+    // 8. Create Ticket Modal (4 Main Depts + Bell sub-branch)
+    function openCreateTicketForDept(dept, subDept) {
+      document.getElementById('ntDept').value = dept;
+      onModalDeptChange(dept, subDept);
+      document.getElementById('newTicketModal').classList.remove('hidden');
+    }
+
+    function onModalDeptChange(dept, presetSubDept = '') {
+      const subWrap = document.getElementById('subDeptWrapper');
+      const locWrap = document.getElementById('locationWrapper');
+      const subSel = document.getElementById('ntSubDept');
+
+      if (dept === 'FO') {
+        subWrap.classList.remove('hidden');
+        locWrap.classList.remove('col-span-2');
+        subSel.value = presetSubDept || '';
+      } else {
+        subWrap.classList.add('hidden');
+        subSel.value = '';
+      }
+
+      const info = DEPT_CATALOG[dept] || DEPT_CATALOG.FO;
+      document.getElementById('modalDeptBadge').textContent = presetSubDept === 'Bell' ? 'FO • NHÁNH BELL' : info.label;
+      document.getElementById('modalDeptTitle').textContent = presetSubDept === 'Bell'
+        ? 'Tạo Yêu cầu Bộ phận Bell (FO)'
+        : `Tạo Ticket gửi ${info.label}`;
+
+      populateCategoryOptions(dept, subSel.value);
+    }
+
+    function populateCategoryOptions(dept, subDept) {
+      const catSel = document.getElementById('ntCategory');
+      let list = [];
+      if (dept === 'FO' && subDept === 'Bell') {
+        list = DEPT_CATALOG.FO.Bell;
+        document.getElementById('modalDeptBadge').textContent = 'FO • NHÁNH BELL';
+      } else {
+        list = (DEPT_CATALOG[dept] && DEPT_CATALOG[dept].general) || [];
+        document.getElementById('modalDeptBadge').textContent = (DEPT_CATALOG[dept] && DEPT_CATALOG[dept].label) || dept;
+      }
+      catSel.innerHTML = list.map(item => `<option value="${item}">${item}</option>`).join('');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+      if (id === 'ticketDetailModal') activeTicketId = null;
+    }
+
+    function compressImageFile(file, callback) {
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 800;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          callback(canvas.toDataURL('image/jpeg', 0.72));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleNewTicketPhoto(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      compressImageFile(file, base64 => {
+        newTicketBase64Photo = base64;
+        document.getElementById('ntPhotoPreview').src = base64;
+        document.getElementById('ntPhotoPreviewBox').classList.remove('hidden');
+      });
+    }
+
+    function clearNewTicketPhoto() {
+      newTicketBase64Photo = '';
+      document.getElementById('ntPhotoInput').value = '';
+      document.getElementById('ntPhotoPreviewBox').classList.add('hidden');
+    }
+
+    async function submitNewTicket() {
+      const dept = document.getElementById('ntDept').value;
+      const subDept = dept === 'FO' ? document.getElementById('ntSubDept').value : '';
+      const location = document.getElementById('ntLocation').value.trim();
+      const category = document.getElementById('ntCategory').value;
+      const detail = document.getElementById('ntDetail').value.trim();
+      const remark = document.getElementById('ntRemark').value.trim();
+
+      if (!location) return alert('Vui lòng nhập Vị trí / Số phòng.');
+      if (!detail) return alert('Vui lòng nhập Chi tiết yêu cầu.');
+
+      const btn = document.getElementById('submitTicketBtn');
+      btn.disabled = true;
+      btn.textContent = 'Đang lưu lên Google Sheets...';
+
+      const now = new Date();
+      const due = new Date(now.getTime() + 15 * 60000);
+      const propId = selectedProperty === 'ALL' ? 'RESORT-01' : selectedProperty;
+      const ticketId = 'TK-' + Math.floor(1000 + Math.random() * 9000);
+
+      const newTk = {
+        TicketID: ticketId,
+        PropertyID: propId,
+        RoomNumber: location,
+        LocationArea: location,
+        Category: category,
+        Department: dept,
+        SubDepartment: subDept,
+        Priority: 'NORMAL',
+        Title: `${category}${subDept ? ` (${subDept})` : ''} - ${location}`,
+        Description: detail,
+        Remark: remark,
+        PhotoURL: newTicketBase64Photo,
+        Base64Image: newTicketBase64Photo,
+        Status: 'OPEN',
+        EscalationLevel: 'L1_STAFF',
+        SLA_Minutes: 15,
+        CreatedAt: now.toISOString(),
+        DueAt: due.toISOString(),
+        CreatedBy: currentUser.FullName,
+        AcceptedBy: ''
+      };
+
+      state.tickets.unshift(newTk);
+      state.messages.push({
+        MessageID: 'MSG-' + Date.now(),
+        TicketID: ticketId,
+        SenderName: 'Hệ thống điều phối',
+        SenderRole: 'SYSTEM',
+        MessageType: 'SYSTEM',
+        Content: `Tạo ticket [${category}] tại [${location}] gửi [${subDept ? `${dept} / ${subDept}` : dept}]. Cấp 1: Nhân viên (15p).`,
+        AttachmentURL: newTicketBase64Photo,
+        Timestamp: now.toISOString()
+      });
+      saveState();
+
+      // Reset form & close modal immediately for fast mobile UX
+      document.getElementById('ntLocation').value = '';
+      document.getElementById('ntDetail').value = '';
+      document.getElementById('ntRemark').value = '';
+      clearNewTicketPhoto();
+      closeModal('newTicketModal');
+      refreshAllUI();
+
+      // Upload to Google Sheets in background
+      const res = await callGAS('createTicket', { ticket: newTk });
+      if (res && res.PhotoURL) {
+        newTk.PhotoURL = res.PhotoURL;
+        saveState();
+      }
+      btn.disabled = false;
+      btn.textContent = 'Gửi Ticket & Lưu lên Google Sheets';
+    }
+
+    // 9. Render 4 Tiles & Ticket List
+    function switchProperty(val) {
+      selectedProperty = val;
+      syncWithBackend(true);
+    }
+
+    function setDeptFilter(f) {
+      deptFilter = f;
+      document.querySelectorAll('.dept-chip').forEach(btn => {
+        const active = btn.dataset.dept === f;
+        if (btn.dataset.dept === 'ESCALATED') {
+          btn.className = active
+            ? 'dept-chip px-3 py-1.5 rounded-full text-xs font-bold bg-red-600 text-white shrink-0'
+            : 'dept-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 border border-rose-200 shrink-0';
+        } else {
+          btn.className = active
+            ? 'dept-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-slate-900 text-white shrink-0'
+            : 'dept-chip px-3 py-1.5 rounded-full text-xs font-medium bg-white border border-slate-200 text-slate-700 shrink-0';
+        }
+      });
+      renderTickets();
+    }
+
+    function renderTickets() {
+      const propTickets = state.tickets.filter(t => selectedProperty === 'ALL' || t.PropertyID === selectedProperty);
+      const openTickets = propTickets.filter(t => t.Status !== 'RESOLVED' && t.Status !== 'CLOSED');
+
+      // Update 4 Department Tile Counts (active open tickets per department + Bell sub-count)
+      document.getElementById('tile-count-FO').textContent = openTickets.filter(t => t.Department === 'FO').length;
+      document.getElementById('tile-count-BELL').textContent = openTickets.filter(t => t.Department === 'FO' && t.SubDepartment === 'Bell').length;
+      document.getElementById('tile-count-HK').textContent = openTickets.filter(t => t.Department === 'HK').length;
+      document.getElementById('tile-count-ENG').textContent = openTickets.filter(t => t.Department === 'ENG').length;
+      document.getElementById('tile-count-FB').textContent = openTickets.filter(t => t.Department === 'FB').length;
+
+      const escCount = openTickets.filter(t => getEscalationInfo(t).isEscalated).length;
+      document.getElementById('chip-all').textContent = openTickets.length;
+      document.getElementById('chip-esc').textContent = escCount;
+
+      const badge = document.getElementById('overdueBadgeCount');
+      if (escCount > 0) {
+        badge.textContent = escCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      const q = (document.getElementById('ticketSearch').value || '').toLowerCase();
+      let filtered = propTickets.filter(t => {
+        const isDone = t.Status === 'RESOLVED' || t.Status === 'CLOSED';
+        if (deptFilter === 'RESOLVED') return isDone;
+        if (isDone) return false;
+        if (deptFilter === 'ESCALATED' && !getEscalationInfo(t).isEscalated) return false;
+        if (['FO', 'HK', 'ENG', 'FB'].includes(deptFilter) && t.Department !== deptFilter) return false;
+        if (q && !(`${t.TicketID} ${t.LocationArea} ${t.RoomNumber} ${t.Category} ${t.Description} ${t.Remark}`.toLowerCase().includes(q))) return false;
+        return true;
+      });
+
+      // Sort: Escalated (Red) on top, then newest
+      filtered.sort((a, b) => {
+        const ea = getEscalationInfo(a).isEscalated ? 1 : 0;
+        const eb = getEscalationInfo(b).isEscalated ? 1 : 0;
+        if (eb !== ea) return eb - ea;
+        return new Date(b.CreatedAt) - new Date(a.CreatedAt);
+      });
+
+      const container = document.getElementById('ticketList');
+      if (!filtered.length) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">Chưa có ticket nào trong mục này. Bấm vào 1 trong 4 ô bộ phận phía trên để tạo mới.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(t => {
+        const esc = getEscalationInfo(t);
+        const timer = formatLiveTimer(t);
+        const deptStyle = (DEPT_CATALOG[t.Department] && DEPT_CATALOG[t.Department].badgeClass) || 'bg-slate-100 text-slate-800';
+        const deptTag = t.SubDepartment ? `${t.Department} • ${t.SubDepartment}` : t.Department;
+
+        return `
+          <div onclick="openTicketDetail('${t.TicketID}')" class="cursor-pointer bg-white rounded-2xl p-3.5 border ${esc.isEscalated ? 'escalated-card' : 'border-slate-200'} shadow-2xs hover:shadow-md transition">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-lg bg-slate-900 text-white text-xs font-bold">${t.LocationArea || t.RoomNumber}</span>
+                <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold ${deptStyle}">${deptTag}</span>
+                <span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${esc.isEscalated ? 'bg-red-600 text-white' : 'bg-slate-100 text-slate-700'}">
+                  ${esc.isEscalated ? '🚨 ' + esc.label : esc.label}
+                </span>
+              </div>
+              <span data-ticket-timer="${t.TicketID}" class="text-xs font-mono font-bold ${timer.isRed ? 'text-red-600' : 'text-emerald-700'}">${timer.text}</span>
+            </div>
+
+            <h4 class="text-sm font-bold ${esc.isEscalated ? 'text-red-900' : 'text-slate-900'} leading-snug">${t.Category}</h4>
+            <p class="text-xs text-slate-600 mt-0.5 line-clamp-1">${t.Description || ''}</p>
+            ${t.Remark ? `<p class="text-[11px] text-amber-700 font-medium mt-0.5">Remark: ${t.Remark}</p>` : ''}
+
+            <div class="flex items-center justify-between mt-2.5 pt-2 border-t ${esc.isEscalated ? 'border-red-200' : 'border-slate-100'} text-[11px] text-slate-500">
+              <span>${t.TicketID} • ${t.AcceptedBy ? `Đang xử lý: <strong>${t.AcceptedBy}</strong>` : `Tạo bởi: ${t.CreatedBy}`}</span>
+              <span class="font-bold ${esc.isEscalated ? 'text-red-700' : 'text-indigo-600'}">Mở xử lý →</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // 10. Ticket Detail, Staff Accept, Escalation & Chat
+    function openTicketDetail(ticketId) {
+      activeTicketId = ticketId;
+      const tk = state.tickets.find(t => t.TicketID === ticketId);
+      if (!tk) return;
+
+      const esc = getEscalationInfo(tk);
+      const header = document.getElementById('tdHeader');
+      header.className = esc.isEscalated
+        ? 'p-4 bg-red-600 text-white flex items-start justify-between gap-2 transition-colors'
+        : 'p-4 bg-slate-900 text-white flex items-start justify-between gap-2 transition-colors';
+
+      document.getElementById('tdId').textContent = tk.TicketID;
+      document.getElementById('tdLocation').textContent = tk.LocationArea || tk.RoomNumber;
+      document.getElementById('tdLevelBadge').textContent = esc.label;
+      document.getElementById('tdTitle').textContent = tk.Category;
+      document.getElementById('tdMeta').textContent = `Bộ phận: ${tk.SubDepartment ? `${tk.Department} (${tk.SubDepartment})` : tk.Department} • Tạo bởi: ${tk.CreatedBy}`;
+      document.getElementById('tdTimer').textContent = formatLiveTimer(tk).text;
+
+      document.getElementById('tdDetailsBox').innerHTML = `
+        <div><strong>Chi tiết:</strong> ${tk.Description || 'Không có'}</div>
+        ${tk.Remark ? `<div><strong>Remark:</strong> <span class="text-amber-700 font-medium">${tk.Remark}</span></div>` : ''}
+        <div><strong>Trạng thái:</strong> ${tk.Status} ${tk.AcceptedBy ? `• <strong>Nhân viên nhận:</strong> ${tk.AcceptedBy}` : '(Chưa có nhân viên nhận)'}</div>
+        ${tk.PhotoURL ? `<div class="pt-1"><a href="${tk.PhotoURL}" target="_blank" class="text-indigo-600 underline font-semibold">Xem ảnh đính kèm ban đầu</a></div>` : ''}
+      `;
+
+      const acceptBtn = document.getElementById('btnAcceptTicket');
+      acceptBtn.classList.toggle('hidden', Boolean(tk.AcceptedBy) || tk.Status === 'RESOLVED');
+
+      renderChatStream();
+      document.getElementById('ticketDetailModal').classList.remove('hidden');
+    }
+
+    function renderChatStream() {
+      const msgs = state.messages.filter(m => m.TicketID === activeTicketId);
+      const stream = document.getElementById('tdChatStream');
+      stream.innerHTML = msgs.map(m => {
+        const time = new Date(m.Timestamp).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        if (m.MessageType === 'SYSTEM' || m.MessageType === 'ESCALATION') {
+          return `
+            <div class="text-center my-1.5">
+              <span class="inline-block px-3 py-1 rounded-full text-[11px] ${m.MessageType === 'ESCALATION' ? 'bg-red-100 text-red-800 font-bold' : 'bg-slate-200 text-slate-700'}">
+                ${m.Content} • ${time}
+              </span>
+              ${m.AttachmentURL ? `<div class="mt-1.5 flex justify-center"><img src="${m.AttachmentURL}" class="max-h-40 rounded-xl border border-slate-300" /></div>` : ''}
+            </div>
+          `;
+        }
+        const isMe = m.SenderName === currentUser.FullName;
+        return `
+          <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+            <span class="text-[10px] text-slate-500 mb-0.5 px-1">${m.SenderName} • ${time}</span>
+            <div class="max-w-[82%] rounded-2xl px-3.5 py-2 text-sm ${isMe ? 'bg-indigo-600 text-white rounded-br-xs' : 'bg-white border border-slate-200 text-slate-800 rounded-bl-xs'} shadow-2xs">
+              ${m.AttachmentURL ? `<img src="${m.AttachmentURL}" class="rounded-xl mb-1.5 max-h-48 object-cover border border-black/10" />` : ''}
+              <p>${m.Content}</p>
+            </div>
+          </div>
+        `;
+      }).join('');
+      stream.scrollTop = stream.scrollHeight;
+    }
+
+    async function acceptCurrentTicket() {
+      const tk = state.tickets.find(t => t.TicketID === activeTicketId);
+      if (!tk) return;
+      tk.Status = 'IN_PROGRESS';
+      tk.AcceptedBy = currentUser.FullName;
+      state.messages.push({
+        MessageID: 'MSG-' + Date.now(),
+        TicketID: activeTicketId,
+        SenderName: currentUser.FullName,
+        SenderRole: currentUser.Role,
+        MessageType: 'SYSTEM',
+        Content: `✓ Nhân viên [${currentUser.FullName}] đã nhận xử lý ticket.`,
+        Timestamp: new Date().toISOString()
+      });
+      saveState();
+      openTicketDetail(activeTicketId);
+      refreshAllUI();
+      await callGAS('acceptTicket', { ticketId: activeTicketId, actor: currentUser });
+    }
+
+    async function changeTicketStatus(newStatus) {
+      const tk = state.tickets.find(t => t.TicketID === activeTicketId);
+      if (!tk) return;
+      tk.Status = newStatus;
+      if (newStatus === 'RESOLVED') tk.ResolvedAt = new Date().toISOString();
+
+      state.messages.push({
+        MessageID: 'MSG-' + Date.now(),
+        TicketID: activeTicketId,
+        SenderName: currentUser.FullName,
+        SenderRole: currentUser.Role,
+        MessageType: 'SYSTEM',
+        Content: `✓ [${currentUser.FullName}] đã hoàn tất ticket.`,
+        Timestamp: new Date().toISOString()
+      });
+      saveState();
+      closeModal('ticketDetailModal');
+      refreshAllUI();
+      await callGAS('updateTicket', { ticketId: activeTicketId, updates: { Status: newStatus }, actor: currentUser });
+    }
+
+    function handleChatImageSelect(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      compressImageFile(file, base64 => {
+        chatBase64Photo = base64;
+        document.getElementById('chatImagePreview').src = base64;
+        document.getElementById('chatImagePreviewBar').classList.remove('hidden');
+      });
+    }
+
+    function clearChatImage() {
+      chatBase64Photo = '';
+      document.getElementById('chatImagePreviewBar').classList.add('hidden');
+    }
+
+    async function sendChatMessage() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text && !chatBase64Photo) return;
+
+      const msgObj = {
+        MessageID: 'MSG-' + Date.now(),
+        TicketID: activeTicketId,
+        SenderID: currentUser.UserID,
+        SenderName: currentUser.FullName,
+        SenderRole: currentUser.Role,
+        MessageType: 'TEXT',
+        Content: text || 'Đã gửi ảnh hiện trường',
+        AttachmentURL: chatBase64Photo,
+        Base64Image: chatBase64Photo,
+        Timestamp: new Date().toISOString()
+      };
+
+      state.messages.push(msgObj);
+      saveState();
+      input.value = '';
+      clearChatImage();
+      renderChatStream();
+
+      await callGAS('addMessage', { message: msgObj });
+    }
+
+    // 11. PMS Rooms & Excel Report
+    function renderRooms() {
+      const rooms = state.rooms.filter(r => selectedProperty === 'ALL' || r.PropertyID === selectedProperty);
+      const container = document.getElementById('roomGrid');
+      if (!rooms.length) {
+        container.innerHTML = `<div class="col-span-full bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">Chưa có danh sách phòng. Bấm "Import PMS" để tải file từ OPERA.</div>`;
+        return;
+      }
+      const hkBadge = {
+        CLEAN: 'bg-emerald-100 text-emerald-800',
+        INSPECTED: 'bg-sky-100 text-sky-800',
+        DIRTY: 'bg-rose-100 text-rose-800',
+        OOO: 'bg-slate-800 text-white'
+      };
+      container.innerHTML = rooms.map(r => `
+        <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-2xs flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-base font-bold text-slate-900">${r.RoomNumber}</span>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-bold ${hkBadge[r.HK_Status] || 'bg-slate-100'}">${r.HK_Status}</span>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5">${r.RoomType} • ${r.FO_Status}</p>
+            ${r.GuestName ? `<p class="text-xs font-medium text-slate-800 truncate mt-1.5">${r.GuestName}</p>` : ''}
+          </div>
+          <button onclick="document.getElementById('ntLocation').value='Phòng ${r.RoomNumber}'; openCreateTicketForDept('HK', '');" class="mt-2.5 w-full py-1.5 rounded-lg bg-slate-100 hover:bg-indigo-50 text-indigo-700 text-[11px] font-semibold">
+            + Tạo Ticket
+          </button>
+        </div>
+      `).join('');
+    }
+
+    async function handlePMSFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const ext = file.name.split('.').pop().toLowerCase();
+      const propId = selectedProperty === 'ALL' ? 'RESORT-01' : selectedProperty;
+      let parsedRooms = [];
+
+      if (ext === 'xml') {
+        const text = await file.text();
+        const xml = new DOMParser().parseFromString(text, 'text/xml');
+        xml.querySelectorAll('Room, G_ROOM, Reservation').forEach(n => {
+          const roomNo = n.querySelector('RoomNumber, ROOM, RMNO')?.textContent?.trim();
+          if (roomNo) {
+            parsedRooms.push({
+              PropertyID: propId,
+              RoomNumber: roomNo,
+              RoomType: n.querySelector('RoomType, ROOM_CATEGORY_LABEL')?.textContent?.trim() || 'Standard',
+              FO_Status: n.querySelector('FOStatus, FO_STATUS')?.textContent?.trim() || 'OCC',
+              HK_Status: n.querySelector('HKStatus, HK_STATUS, ROOM_STATUS')?.textContent?.trim() || 'DIRTY',
+              GuestName: n.querySelector('GuestName, FULL_NAME')?.textContent?.trim() || '',
+              VIP_Code: n.querySelector('VIP, VIP_CODE')?.textContent?.trim() || ''
+            });
+          }
+        });
+      } else if (ext === 'txt') {
+        const text = await file.text();
+        text.split(/\r?\n/).slice(1).forEach(line => {
+          const cols = line.includes('|') ? line.split('|') : line.split('\t');
+          if (cols.length >= 2 && /^\d+/.test(cols[0].trim())) {
+            parsedRooms.push({
+              PropertyID: propId,
+              RoomNumber: cols[0].trim(),
+              RoomType: (cols[1] || 'Standard').trim(),
+              FO_Status: (cols[2] || 'OCC').trim(),
+              HK_Status: (cols[3] || 'DIRTY').trim(),
+              GuestName: (cols[4] || '').trim(),
+              VIP_Code: (cols[5] || '').trim()
+            });
+          }
+        });
+      } else {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf);
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        rows.forEach(r => {
+          const roomNo = r.RoomNumber || r.Room || r['Số phòng'] || r.ROOM;
+          if (roomNo) {
+            parsedRooms.push({
+              PropertyID: propId,
+              RoomNumber: String(roomNo).trim(),
+              RoomType: r.RoomType || r['Loại phòng'] || 'Standard',
+              FO_Status: r.FO_Status || r.FO || 'OCC',
+              HK_Status: r.HK_Status || r.HK || 'DIRTY',
+              GuestName: r.GuestName || r['Tên khách'] || '',
+              VIP_Code: r.VIP_Code || r.VIP || ''
+            });
+          }
+        });
+      }
+
+      if (!parsedRooms.length) return alert('Không đọc được dữ liệu phòng từ file.');
+      state.rooms = parsedRooms;
+      saveState();
+      renderRooms();
+      alert(`Đã đồng bộ ${parsedRooms.length} phòng lên hệ thống!`);
+      await callGAS('importPMS', { propertyId: propId, rooms: parsedRooms });
+    }
+
+    function exportTicketsExcel() {
+      const rows = state.tickets.map(t => ({
+        'Mã Ticket': t.TicketID,
+        'Cơ sở': t.PropertyID,
+        'Bộ phận': t.Department,
+        'Nhánh phụ': t.SubDepartment || '',
+        'Vị trí': t.LocationArea || t.RoomNumber,
+        'Yêu cầu': t.Category,
+        'Chi tiết': t.Description,
+        'Remark': t.Remark || '',
+        'Trạng thái': t.Status,
+        'Cấp xử lý': getEscalationInfo(t).label,
+        'Người tạo': t.CreatedBy,
+        'Nhân viên nhận': t.AcceptedBy || '',
+        'Thời gian tạo': t.CreatedAt,
+        'Hoàn tất lúc': t.ResolvedAt || '',
+        'Link Ảnh': t.PhotoURL || ''
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'SARA_Tickets');
+      XLSX.writeFile(wb, `SARA_Tracking_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    function renderDashboard() {
+      const depts = ['FO', 'HK', 'ENG', 'FB'];
+      const counts = depts.map(d => state.tickets.filter(t => t.Department === d).length);
+
+      if (charts.dept) charts.dept.destroy();
+      charts.dept = new Chart(document.getElementById('deptChart'), {
+        type: 'bar',
+        data: {
+          labels: ['FO (Tiền sảnh)', 'HK (Buồng phòng)', 'ENG (Kỹ thuật)', 'F&B (Nhà hàng)'],
+          datasets: [{ data: counts, backgroundColor: ['#4f46e5', '#10b981', '#0ea5e9', '#f97316'], borderRadius: 8 }]
+        },
+        options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+      });
+
+      const inTime = state.tickets.filter(t => t.Status !== 'RESOLVED' && !getEscalationInfo(t).isEscalated).length;
+      const esc = state.tickets.filter(t => t.Status !== 'RESOLVED' && getEscalationInfo(t).isEscalated).length;
+      const done = state.tickets.filter(t => t.Status === 'RESOLVED').length;
+
+      if (charts.sla) charts.sla.destroy();
+      charts.sla = new Chart(document.getElementById('slaChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Trong hạn (L1)', 'Escalated (Đỏ)', 'Hoàn tất'],
+          datasets: [{ data: [inTime, esc, done], backgroundColor: ['#3b82f6', '#dc2626', '#10b981'] }]
+        }
+      });
+
+      document.getElementById('escalationLogList').innerHTML = state.logs.length
+        ? state.logs.slice(0, 20).map(l => `
+            <div class="py-2.5 flex items-center justify-between gap-2">
+              <div>
+                <span class="font-bold text-slate-800">${l.TicketID}</span>:
+                <span class="text-slate-600">${l.FromLevel} → <strong class="text-red-600">${l.ToLevel}</strong></span>
+                <p class="text-[11px] text-slate-400">${l.Reason}</p>
+              </div>
+              <span class="text-[11px] text-slate-400 shrink-0">${new Date(l.TriggeredAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}</span>
+            </div>
+          `).join('')
+        : '<p class="py-4 text-center text-slate-400">Chưa có sự cố vượt cấp nào.</p>';
+    }
+
+    function runManualEscalationCheck() {
+      enforceTieredEscalation();
+      refreshAllUI();
+      alert('Đã kiểm tra thời gian SLA toàn bộ ticket.');
+    }
+
+    function switchTab(tabName) {
+      ['tickets', 'rooms', 'dashboard', 'settings'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== tabName);
+      });
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.className = active
+          ? 'nav-btn flex flex-col items-center py-1 px-3 text-indigo-600'
+          : 'nav-btn flex flex-col items-center py-1 px-3 text-slate-400';
+      });
+      if (tabName === 'dashboard') renderDashboard();
+      if (tabName === 'rooms') renderRooms();
+    }
+
+    function refreshAllUI() {
+      renderTickets();
+      renderRooms();
+      if (!document.getElementById('tab-dashboard').classList.contains('hidden')) {
+        renderDashboard();
+      }
+      lucide.createIcons();
+    }
+
+    lucide.createIcons();
+  </script>
+</body>
+</html>
