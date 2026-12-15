@@ -1,10 +1,10 @@
-/* SARAFA service worker (V10)
+/* SARAFA service worker (V11)
  * - receives Web Push messages and shows system notifications
  * - opens the right ticket when a notification is tapped
  * - keeps a small offline copy of the app shell (network first, so updates always win)
  * Must sit in the same folder as index.html (https://haiphuongvo.github.io/Sarafa/sw.js).
  */
-const CACHE = "sarafa-shell-v10";
+const CACHE = "sarafa-shell-v11";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -54,6 +54,17 @@ function readPushData(event) {
   return null;
 }
 
+// Red number on the Home Screen icon = notifications not yet opened (like a normal iOS app).
+function updateBadge() {
+  try {
+    if (typeof self.navigator === "undefined" || !self.navigator.setAppBadge) return Promise.resolve();
+    return self.registration.getNotifications().then((list) => {
+      if (list.length && self.navigator.setAppBadge) return self.navigator.setAppBadge(list.length);
+      if (self.navigator.clearAppBadge) return self.navigator.clearAppBadge();
+    }).catch(() => {});
+  } catch (e) { return Promise.resolve(); }
+}
+
 self.addEventListener("push", (event) => {
   const data = readPushData(event) || {
     title: "SARAFA",
@@ -73,13 +84,15 @@ self.addEventListener("push", (event) => {
     data: { ticketId: data.ticketId || "", kind: data.kind || "" },
   };
   // Every push MUST end in a visible notification (iOS cancels subscriptions that don't).
-  event.waitUntil(self.registration.showNotification(data.title || "SARAFA", options));
+  event.waitUntil(
+    self.registration.showNotification(data.title || "SARAFA", options).then(updateBadge)
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const ticketId = (event.notification.data && event.notification.data.ticketId) || "";
-  event.waitUntil(
+  event.waitUntil(updateBadge().then(() =>
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
       for (const w of wins) {
         if (w.url.startsWith(self.registration.scope) && "focus" in w) {
@@ -90,7 +103,7 @@ self.addEventListener("notificationclick", (event) => {
       const target = new URL("./" + (ticketId ? "?ticket=" + encodeURIComponent(ticketId) : ""), self.registration.scope).href;
       return self.clients.openWindow(target);
     })
-  );
+  ));
 });
 
 // The browser rotated the push endpoint: ask any open page to register the new one.

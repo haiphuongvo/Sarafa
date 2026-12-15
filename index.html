@@ -820,6 +820,29 @@
     .info-note { font-size: 12.5px; color: var(--muted); margin: 0; }
 
     .hidden { display: none !important; }
+
+    /* V11: pinned filter bar + footer */
+    .pinbar {
+      position: sticky; top: 0; z-index: 30;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: calc(env(safe-area-inset-top, 0px) + 8px) 14px 8px;
+      display: flex; flex-direction: column; gap: 6px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    .pinbar .filter-row { flex-wrap: nowrap; gap: 8px; }
+    .pinbar .filter-label { min-width: 0; width: 78px; flex: 0 0 78px; font-size: 11px; }
+    .pinbar .pill-group {
+      flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      scrollbar-width: none; padding: 2px 2px; flex: 1 1 auto; min-width: 0;
+    }
+    .pinbar .pill-group::-webkit-scrollbar { display: none; }
+    .pinbar .nav-pill { flex: 0 0 auto; height: 34px; padding: 0 12px; font-size: 13px; }
+    .app-foot {
+      margin-top: 22px; padding: 14px; border: 1px solid var(--border); border-radius: 14px;
+      background: var(--surface); display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+      justify-content: space-between;
+    }
+    .app-foot-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   </style>
 </head>
 <body>
@@ -882,65 +905,31 @@
 
   <!-- MAIN APP VIEW -->
   <div id="appShell" class="hidden">
-    <header class="topbar">
-      <div class="topbar-left">
-        <h1 class="logo-title">SARAFA</h1>
-        <select id="propertySelect" class="select" style="width: auto; height: 34px; padding: 0 10px; font-size: 13px; font-weight: 700;"></select>
-        <span id="syncStatus" class="sync-pill">● Auto-sync</span>
-        <button id="notifToggleBtn" class="notif-pill" type="button" title="Enable Home Screen / Browser Notifications">🔔 Alerts</button>
+    <div class="pinbar">
+      <div class="filter-row">
+        <span class="filter-label">Status</span>
+        <div id="statusFilterGroup" class="pill-group"></div>
       </div>
-      <div class="topbar-right">
-        <button id="openCustomModalBtn" class="btn" style="height: 32px; font-size: 12px;" type="button">+ Customize</button>
-        <div class="user-chip">
-          <span id="currentUserName">Full Name</span>
-          <span id="currentUserDept" class="dept-tag">FO</span>
-        </div>
-        <button id="logoutBtn" class="btn" type="button">Sign Out</button>
+      <div class="filter-row">
+        <span class="filter-label">Department</span>
+        <div id="deptFilterGroup" class="pill-group"></div>
       </div>
-    </header>
+    </div>
 
     <main class="container">
       <!-- Push notification prompt (shown until alerts are enabled on this device) -->
       <section id="pushPromptBanner" class="push-prompt hidden">
         <div>
-          <div class="push-prompt-title">🔔 Get alerts on this device</div>
+          <div class="push-prompt-title">🔔 Get phone notifications</div>
           <div id="pushPromptSub" class="push-prompt-sub"></div>
         </div>
         <div style="display: flex; gap: 8px; align-items: center;">
-          <button id="btnPushPromptAction" class="btn btn-primary" style="height: 32px; font-size: 12px;" type="button">Enable alerts</button>
+          <button id="btnPushPromptAction" class="btn btn-primary" style="height: 32px; font-size: 12px;" type="button">Enable notifications</button>
           <button id="btnPushPromptDismiss" class="close-x" type="button" aria-label="Dismiss">✕</button>
         </div>
       </section>
 
-      <!-- Department Notification Banner (New / Assigned / Escalated requests for target department) -->
-      <section id="deptAlertBanner" class="alert-banner hidden">
-        <div>
-          <div id="deptAlertTitle" class="alert-banner-title">New Department Request</div>
-          <div id="deptAlertSub" class="alert-banner-sub"></div>
-        </div>
-        <div style="display: flex; gap: 8px; align-items: center;">
-          <button id="btnViewAlertTicket" class="btn" style="height: 32px; font-size: 12px;" type="button">Open</button>
-          <button id="btnDismissAlert" class="close-x" style="background: rgba(255,255,255,0.2); color: #fff; border: none;" type="button">✕</button>
-        </div>
-      </section>
-
-      <!-- Department Summary Tiles Grid -->
-      <section id="deptTilesGrid" class="dept-tiles-grid"></section>
-
-      <!-- Filter Rows -->
-      <section class="filter-section">
-        <div class="filter-row">
-          <span class="filter-label">Status</span>
-          <div id="statusFilterGroup" class="pill-group"></div>
-        </div>
-
-        <div class="filter-row">
-          <span class="filter-label">Department</span>
-          <div id="deptFilterGroup" class="pill-group"></div>
-        </div>
-      </section>
-
-      <!-- Search & Priority Filter -->
+      
       <div class="controls-bar">
         <div class="search-box">
           <input id="searchInput" class="input" type="text" placeholder="Search room, ticket ID, requirement, or title..." />
@@ -956,44 +945,27 @@
 
       <!-- Ticket List -->
       <div id="ticketGrid" class="ticket-grid"></div>
+
+      <footer class="app-foot">
+        <div class="app-foot-group">
+          <div class="user-chip">
+            <span id="currentUserName">Full Name</span>
+            <span id="currentUserDept" class="dept-tag">FO</span>
+          </div>
+          <span id="syncStatus" class="sync-pill">● Auto-sync</span>
+        </div>
+        <div class="app-foot-group">
+          <button id="notifToggleBtn" class="notif-pill" type="button" title="Phone notifications (tap again to send a test)">🔔 Notifications</button>
+          <button id="logoutBtn" class="btn" type="button">Sign Out</button>
+        </div>
+      </footer>
     </main>
 
     <!-- Bottom-Right Floating Create Request Button -->
     <button id="openCreateBtn" class="fab-create" type="button">+ Create Request</button>
   </div>
 
-  <!-- QUICK CUSTOMIZE MODAL -->
-  <div id="customModal" class="modal-backdrop">
-    <div class="modal-box">
-      <div class="modal-header">
-        <h2 class="modal-title">Multi-Site &amp; Department Setup</h2>
-        <button class="close-x" onclick="closeModal('customModal')">✕</button>
-      </div>
-      <p style="font-size: 12.5px; color: var(--muted); margin-top: 0;">
-        Data automatically syncs from Google Sheet <strong>SARA</strong>. You can also add a Property or Department here for multi-site management.
-      </p>
-
-      <div style="background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 14px;">
-        <div class="form-label" style="margin-bottom: 8px;">Add Property / Location</div>
-        <div class="form-grid">
-          <input id="customPropName" class="input" type="text" placeholder="Property Name (e.g. Property3)" />
-          <input id="customPropCode" class="input" type="text" placeholder="Property ID (e.g. RESORT-03)" />
-        </div>
-        <button id="btnAddProperty" class="btn btn-primary" style="margin-top: 10px;" type="button">+ Add Property</button>
-      </div>
-
-      <div style="background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px;">
-        <div class="form-label" style="margin-bottom: 8px;">Add Department &amp; Requirement</div>
-        <div class="form-grid">
-          <input id="customDeptCode" class="input" type="text" placeholder="Dept Code (e.g. Sec, SPA, IT)" />
-          <input id="customReqItem" class="input" type="text" placeholder="Requirement (e.g. Patrol)" />
-        </div>
-        <button id="btnAddDeptReq" class="btn btn-primary" style="margin-top: 10px;" type="button">+ Add Department / Requirement</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- CREATE TICKET MODAL -->
+  
   <div id="createModal" class="modal-backdrop">
     <div class="modal-box">
       <div class="modal-header">
@@ -1002,11 +974,6 @@
       </div>
 
       <form id="createTicketForm" class="form-grid" autocomplete="off">
-        <div class="form-group">
-          <label class="form-label" for="createProperty">Property *</label>
-          <select id="createProperty" class="select" required></select>
-        </div>
-
         <div class="form-group">
           <label class="form-label" for="createDept">Department (Target Staff) *</label>
           <select id="createDept" class="select" required></select>
@@ -1361,6 +1328,7 @@
       pendingPhotoBase64: "",
       pendingPhotoName: "",
       auth: null,
+      pushEndpoint: "",
       pendingPin: "",
       pushActive: null,
       pushSynced: false,
@@ -1371,25 +1339,7 @@
     // =========================================================================
     // DEPARTMENT & HOME-SCREEN NOTIFICATION ENGINE
     // =========================================================================
-    function playNotificationChime(urgent = false) {
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = urgent ? "sawtooth" : "sine";
-        osc.frequency.setValueAtTime(urgent ? 880 : 660, ctx.currentTime);
-        gain.gain.setValueAtTime(0.08, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (urgent ? 0.35 : 0.22));
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + (urgent ? 0.36 : 0.24));
-      } catch (e) {}
-    }
 
-    // ---------- device / browser capabilities ----------
     const IS_IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     const PUSH_SUPPORTED = ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window);
     let swRegistration = null;
@@ -1418,7 +1368,7 @@
             <li>Open this page in <strong>Safari</strong>.</li>
             <li>Tap the <strong>Share</strong> button, then <strong>Add to Home Screen</strong>.</li>
             <li>Open <strong>SARAFA</strong> from the new Home Screen icon and sign in.</li>
-            <li>Tap <strong>🔔 Enable alerts</strong> and choose <strong>Allow</strong>.</li>
+            <li>Tap <strong>🔔 Enable notifications</strong> and choose <strong>Allow</strong>.</li>
           </ol>
           <p class="info-note">Needs iOS / iPadOS 16.4 or newer. Alerts only work from the Home Screen icon, not from the Safari tab.</p>`);
       } else {
@@ -1426,7 +1376,7 @@
           <ol class="info-list">
             <li>Open this page in <strong>Chrome</strong>.</li>
             <li>Menu <strong>⋮</strong> → <strong>Install app</strong> (or <strong>Add to Home screen</strong>).</li>
-            <li>Open SARAFA from the new icon, sign in and tap <strong>🔔 Enable alerts</strong>.</li>
+            <li>Open SARAFA from the new icon, sign in and tap <strong>🔔 Enable notifications</strong>.</li>
           </ol>`);
       }
     }
@@ -1492,6 +1442,7 @@
         }
         if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes });
 
+        state.pushEndpoint = sub.endpoint || "";
         const res = await pushToGoogleSheet({
           action: "subscribePush",
           subscription: sub.toJSON(),
@@ -1544,7 +1495,7 @@
     async function onNotifButtonClick() {
       if (!PUSH_SUPPORTED) {
         if (!isStandaloneHomeScreen()) showInstallHelp();
-        else showInfoModal("Alerts not supported", "<p>This browser cannot receive push notifications. In-app banners still work while SARAFA is open.</p>");
+        else showInfoModal("Alerts not supported", "<p>This browser cannot receive push notifications. Install SARAFA to your Home Screen to get phone notifications.</p>");
         return;
       }
       if (Notification.permission === "denied") {
@@ -1570,21 +1521,21 @@
         const tag = isStandaloneHomeScreen() ? " (Home)" : "";
         if (!PUSH_SUPPORTED) {
           btn.className = "notif-pill";
-          btn.textContent = (IS_IOS && !isStandaloneHomeScreen()) ? "📲 Install app" : `🔔 In-app only${tag}`;
+          btn.textContent = (IS_IOS && !isStandaloneHomeScreen()) ? "📲 Install app" : `🔔 Not supported${tag}`;
         } else if (Notification.permission === "granted") {
           if (state.pushActive === false) {
             btn.className = "notif-pill";
-            btn.textContent = `🔔 Finish setup${tag}`;
+            btn.textContent = `🔔 Finish notification setup${tag}`;
           } else {
             btn.className = "notif-pill enabled";
-            btn.textContent = `🔔 Alerts On${tag}`;
+            btn.textContent = `🔔 Notifications On${tag}`;
           }
         } else if (Notification.permission === "denied") {
           btn.className = "notif-pill";
           btn.textContent = `🔕 Blocked${tag}`;
         } else {
           btn.className = "notif-pill";
-          btn.textContent = `🔔 Enable alerts${tag}`;
+          btn.textContent = `🔔 Enable notifications${tag}`;
         }
       }
       updatePushPrompt();
@@ -1615,7 +1566,7 @@
       document.getElementById("pushPromptSub").textContent = needInstall
         ? "Add SARAFA to your Home Screen to receive alerts for your department and tasks assigned to you."
         : "Receive new requests for your department and tasks assigned to you, even when the app is closed.";
-      document.getElementById("btnPushPromptAction").textContent = needInstall ? "How to install" : "Enable alerts";
+      document.getElementById("btnPushPromptAction").textContent = needInstall ? "How to install" : "Enable notifications";
     }
 
     document.getElementById("btnPushPromptAction").addEventListener("click", () => {
@@ -1659,42 +1610,36 @@
       } catch (e) {}
     }
 
+    // The server sends the real phone notification (Web Push). This only runs as a fallback on devices
+    // where push is not active (e.g. a desktop browser that never enabled it) and uses the same system notification.
+    function notifyLocal(key, title, body, ticketId, urgent) {
+      if (state.notifiedTicketIds.includes(key)) return;
+      state.notifiedTicketIds.push(key);
+      if (state.notifiedTicketIds.length > 300) state.notifiedTicketIds.shift();
+      if (state.pushActive === true) return;
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      showLocalNotification(title, body, ticketId, urgent);
+    }
+
     function triggerDepartmentNotification(ticket, reasonText = "") {
       if (!state.currentUser || !ticket) return;
       if (!isTicketForMyDept(ticket)) return;
       if (normalizeStatus(ticket.Status) === "Closed") return;
-
       const key = `${ticket.TicketID}:${normalizeStatus(ticket.Status)}:${cleanFullNameOnly(ticket.AssignedTo, "")}:${normalizeRoleLevel(ticket.EscalationLevel)}`;
-      if (state.notifiedTicketIds.includes(key)) return;
-      state.notifiedTicketIds.push(key);
-      if (state.notifiedTicketIds.length > 200) state.notifiedTicketIds.shift();
-
-      const deptLabel = formatDeptLabel(ticket.Department);
       const urgent = normalizeStatus(ticket.Status) === "Escalated" || isTicketPriority(ticket);
-      const title = `${urgent ? "🚨" : "🔔"} [${deptLabel}] Room ${ticket.RoomNumber} — ${ticket.Category || ticket.Title}`;
-      const body = reasonText || `${ticket.Title} (${ticket.TicketID})`;
-
-      state.activeAlertTicketId = ticket.TicketID;
-      const banner = document.getElementById("deptAlertBanner");
-      if (banner) {
-        banner.className = "alert-banner" + (urgent ? " urgent" : "");
-        document.getElementById("deptAlertTitle").textContent = title;
-        document.getElementById("deptAlertSub").textContent = `${body} • ${isStandaloneHomeScreen() ? "Home Screen WebApp" : "WebApp"}`;
-        banner.classList.remove("hidden");
-      }
-
-      playNotificationChime(urgent);
-      if (navigator.vibrate) {
-        try { navigator.vibrate(urgent ? [160, 80, 160] : [120]); } catch (e) {}
-      }
-
-      // When real push is active the server already notifies this device; do not double up.
-      if (state.pushActive !== true && "Notification" in window && Notification.permission === "granted" && document.hidden) {
-        showLocalNotification(title, body, ticket.TicketID, urgent);
-      }
+      const title = `${urgent ? "🚨" : "🔔"} [${formatDeptLabel(ticket.Department)}] Room ${ticket.RoomNumber} — ${ticket.Category || ticket.Title}`;
+      notifyLocal(key, title, reasonText || `${ticket.Title} (${ticket.TicketID})`, ticket.TicketID, urgent);
     }
 
-    // ---------- open a ticket from a notification / link ----------
+    // Created by me or assigned to me (used for status-change / comment alerts)
+    function isTicketInvolvingMe(ticket) {
+      if (!state.currentUser || !ticket) return false;
+      if (isTicketAssignedToMe(ticket)) return true;
+      const me = cleanFullNameOnly(state.currentUser.FullName, state.currentUser.UserID).toLowerCase();
+      return cleanFullNameOnly(ticket.CreatedBy, "").toLowerCase() === me;
+    }
+
+
     function captureDeepLink() {
       try {
         const u = new URL(location.href);
@@ -1718,17 +1663,13 @@
       const t = state.tickets.find(x => String(x.TicketID) === String(id));
       if (!t) return; // not synced yet; retried after the next sync
       state.pendingOpenTicketId = "";
-      if (t.PropertyID) state.selectedProperty = t.PropertyID;
       renderAll();
       openDetailModal(t.TicketID);
     }
 
-    document.getElementById("notifToggleBtn").addEventListener("click", onNotifButtonClick);
-    document.getElementById("btnDismissAlert").addEventListener("click", () => {
-      document.getElementById("deptAlertBanner").classList.add("hidden");
-    });
-    document.getElementById("btnViewAlertTicket").addEventListener("click", () => {
-      if (state.activeAlertTicketId) openDetailModal(state.activeAlertTicketId);
+document.getElementById("notifToggleBtn").addEventListener("click", onNotifButtonClick);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) { try { if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) {} }
     });
 
     function isUserActive(u) {
@@ -1808,6 +1749,7 @@
       }
 
       state.currentUser = null;
+      state.pushEndpoint = "";
       state.pendingFirstLoginUser = null;
       updateNotifButtonUI();
     }
@@ -2033,12 +1975,27 @@
                   triggerDepartmentNotification(t, "Assigned to you");
                 } else if (normalizeRoleLevel(t.EscalationLevel) > normalizeRoleLevel(prev.EscalationLevel) && isTicketForMyDept(t)) {
                   triggerDepartmentNotification(t, `Escalated to ${formatRoleLevel(t.EscalationLevel)}`);
+                } else if (normalizeStatus(t.Status) !== normalizeStatus(prev.Status) && isTicketInvolvingMe(t)) {
+                  notifyLocal(`${t.TicketID}:status:${normalizeStatus(t.Status)}`, `Room ${t.RoomNumber} — ${normalizeStatus(t.Status)}`, `${t.Title} (${t.TicketID})`, t.TicketID, false);
                 }
               });
             }
             state.ticketsBaselined = true;
           }
           if (Array.isArray(data.messages)) {
+            const prevMsgIds = new Set((state.messages || []).map(m => String(m.MessageID)));
+            if (state.currentUser && (prevMsgIds.size > 0 || state.messagesBaselined)) {
+              const meName = cleanFullNameOnly(state.currentUser.FullName, state.currentUser.UserID).toLowerCase();
+              data.messages.forEach(m => {
+                if (prevMsgIds.has(String(m.MessageID)) || String(m.MessageType).toUpperCase() !== "TEXT") return;
+                if (cleanFullNameOnly(m.SenderName, "").toLowerCase() === meName) return;
+                const t = state.tickets.find(x => String(x.TicketID) === String(m.TicketID));
+                if (t && isTicketInvolvingMe(t)) {
+                  notifyLocal(`msg:${m.MessageID}`, `💬 Room ${t.RoomNumber} — new comment`, `${cleanFullNameOnly(m.SenderName, "")}: ${String(m.Content || "").slice(0, 120)}`, t.TicketID, false);
+                }
+              });
+            }
+            state.messagesBaselined = true;
             state.messages = data.messages;
           }
 
@@ -2104,7 +2061,7 @@
         try {
           const res = await fetch(APPS_SCRIPT_URL, {
             method: "POST",
-            body: JSON.stringify({ auth: state.auth, ...item.payload })
+            body: JSON.stringify({ auth: state.auth, pushEndpoint: state.pushEndpoint || "", ...item.payload })
           });
           const json = await res.json().catch(() => null);
           if (json && json.error === "BUSY" && item.attempts < 4) {
@@ -2338,12 +2295,7 @@
     function completeSignIn(user) {
       state.currentUser = user;
       saveSession();
-      const activeProps = state.properties.filter(isPropertyActive);
-      if (user.PropertyID && user.PropertyID !== "ALL" && activeProps.some(p => p.PropertyID === user.PropertyID)) {
-        state.selectedProperty = user.PropertyID;
-      } else if (activeProps.length) {
-        state.selectedProperty = activeProps[0].PropertyID;
-      }
+      state.selectedProperty = defaultPropertyId();
       showApp();
     }
 
@@ -2395,69 +2347,28 @@
       document.getElementById("currentUserDept").textContent = formatDeptLabel(state.currentUser.Department);
       updateNotifButtonUI();
       renderProperties();
-      renderDeptTiles();
       renderStatusPills();
       renderDeptPills();
       renderTickets();
       populateCreatePropertyAndDepts();
     }
 
-    function renderProperties() {
-      const sel = document.getElementById("propertySelect");
-      const activeProps = state.properties.filter(isPropertyActive);
-      if (activeProps.length && !activeProps.some(p => p.PropertyID === state.selectedProperty)) {
-        state.selectedProperty = activeProps[0].PropertyID;
-      }
-      sel.innerHTML = activeProps.map(p => {
-        const label = p.Location ? `${p.PropertyName} (${p.Location})` : p.PropertyName;
-        return `<option value="${escapeAttr(p.PropertyID)}" ${p.PropertyID === state.selectedProperty ? "selected" : ""}>${escapeHtml(label)}</option>`;
-      }).join("");
+    function defaultPropertyId() {
+      const active = state.properties.filter(isPropertyActive);
+      const u = state.currentUser;
+      if (u && u.PropertyID && String(u.PropertyID).toUpperCase() !== "ALL" && active.some(p => p.PropertyID === u.PropertyID)) return u.PropertyID;
+      const withRooms = active.find(p => state.rooms.some(r => r.PropertyID === p.PropertyID));
+      if (withRooms) return withRooms.PropertyID;
+      return active.length ? active[0].PropertyID : (state.selectedProperty || "RESORT-01");
     }
 
-    document.getElementById("propertySelect").addEventListener("change", e => {
-      state.selectedProperty = e.target.value;
-      renderAll();
-    });
+    function renderProperties() {
+      state.selectedProperty = defaultPropertyId();
+    }
 
     function getPropertyTickets() {
-      return state.tickets.filter(t => !state.selectedProperty || t.PropertyID === state.selectedProperty);
-    }
 
-    function renderDeptTiles() {
-      const grid = document.getElementById("deptTilesGrid");
-      const propTickets = getPropertyTickets();
-      const activePropTickets = propTickets.filter(t => normalizeStatus(t.Status) !== "Closed");
-      const depts = discoverAllDepartments();
-
-      const allTile = `
-        <div class="dept-tile ${state.selectedDept === "ALL" ? "active" : ""}" onclick="setDeptFilter('ALL')">
-          <div class="dept-tile-top">
-            <span class="dept-tile-name">ALL DEPTS</span>
-            <span class="dept-tile-count">${activePropTickets.length}</span>
-          </div>
-          <span class="dept-tile-sub">Open / Escalated</span>
-        </div>
-      `;
-
-      const deptTiles = depts.map(d => {
-        const k = deptKey(d);
-        const dt = propTickets.filter(t => deptKey(t.Department) === k);
-        const openCount = dt.filter(t => normalizeStatus(t.Status) !== "Closed").length;
-        const escCount = dt.filter(t => normalizeStatus(t.Status) === "Escalated").length;
-        const staffCount = getStaffByDepartment(d).length;
-        const isSelected = deptKey(state.selectedDept) === k;
-        return `
-          <div class="dept-tile ${isSelected ? "active" : ""}" onclick="setDeptFilter('${escapeJsArg(d)}')">
-            <div class="dept-tile-top">
-              <span class="dept-tile-name">${escapeHtml(formatDeptLabel(d))}</span>
-              <span class="dept-tile-count">${openCount}</span>
-            </div>
-            <span class="dept-tile-sub">${escCount > 0 ? `${escCount} Escalated` : `${staffCount} Staff • Total ${dt.length}`}</span>
-          </div>
-        `;
-      }).join("");
-
-      grid.innerHTML = allTile + deptTiles;
+      return state.tickets;
     }
 
     function renderStatusPills() {
@@ -2624,45 +2535,6 @@
     }
 
     // =========================================================================
-    // CUSTOMIZE MODAL
-    // =========================================================================
-    document.getElementById("openCustomModalBtn").addEventListener("click", () => {
-      document.getElementById("customPropName").value = "";
-      document.getElementById("customPropCode").value = "";
-      document.getElementById("customDeptCode").value = "";
-      document.getElementById("customReqItem").value = "";
-      document.getElementById("customModal").classList.add("open");
-    });
-
-    document.getElementById("btnAddProperty").addEventListener("click", () => {
-      const name = document.getElementById("customPropName").value.trim();
-      const codeRaw = document.getElementById("customPropCode").value.trim();
-      if (!name) return;
-      const pid = codeRaw || name.toUpperCase().replace(/[^A-Z0-9]+/g, "-");
-      if (!state.properties.some(p => p.PropertyID === pid)) {
-        state.properties.push({ PropertyID: pid, PropertyName: name, Location: "", Active: true });
-      }
-      state.selectedProperty = pid;
-      saveState();
-      renderAll();
-      closeModal("customModal");
-    });
-
-    document.getElementById("btnAddDeptReq").addEventListener("click", () => {
-      const deptRaw = document.getElementById("customDeptCode").value.trim();
-      const reqRaw = document.getElementById("customReqItem").value.trim();
-      if (!deptRaw) return;
-      const dLabel = normalizeDept(deptRaw);
-      if (!state.requirements[dLabel]) state.requirements[dLabel] = [];
-      if (reqRaw && !state.requirements[dLabel].includes(reqRaw)) {
-        state.requirements[dLabel].push(reqRaw);
-      }
-      saveState();
-      renderAll();
-      closeModal("customModal");
-    });
-
-    // =========================================================================
     // CREATE TICKET MODAL
     // =========================================================================
     document.getElementById("openCreateBtn").addEventListener("click", () => {
@@ -2674,12 +2546,7 @@
     });
 
     function populateCreatePropertyAndDepts() {
-      const propSel = document.getElementById("createProperty");
-      const activeProps = state.properties.filter(isPropertyActive);
-      propSel.innerHTML = activeProps.map(p => {
-        const label = p.Location ? `${p.PropertyName} (${p.Location})` : p.PropertyName;
-        return `<option value="${escapeAttr(p.PropertyID)}" ${p.PropertyID === state.selectedProperty ? "selected" : ""}>${escapeHtml(label)}</option>`;
-      }).join("");
+      state.selectedProperty = defaultPropertyId();
 
       const sel = document.getElementById("createDept");
       const currentVal = sel.value;
@@ -2768,7 +2635,7 @@
 
     function renderRoomDropdown(query) {
       const q = String(query || "").trim().toLowerCase();
-      const targetProp = document.getElementById("createProperty").value || state.selectedProperty;
+      const targetProp = defaultPropertyId();
       const propRooms = state.rooms.filter(r => !r.PropertyID || r.PropertyID === targetProp);
       const sourceRooms = propRooms.length ? propRooms : state.rooms;
       const matches = sourceRooms.filter(r => String(r.RoomNumber).toLowerCase().includes(q));
@@ -2843,7 +2710,7 @@
     document.getElementById("createTicketForm").addEventListener("submit", async e => {
       e.preventDefault();
 
-      const propId = document.getElementById("createProperty").value || state.selectedProperty;
+      const propId = defaultPropertyId();
       const dept = normalizeDept(document.getElementById("createDept").value);
       const assignedTo = cleanFullNameOnly(document.getElementById("createAssignee").value.trim(), "");
       const isPriority = document.getElementById("createPriorityCheck").checked;
@@ -2861,8 +2728,6 @@
 
       const targetStaff = getStaffByDepartment(dept).map(u => cleanFullNameOnly(u.FullName, u.UserID));
       const notifyRecipients = assignedTo ? [assignedTo] : targetStaff;
-
-      state.selectedProperty = propId;
 
       const newTicket = {
         TicketID: ticketId,
