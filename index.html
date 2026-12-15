@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SARAFA" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f766e" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <title>SARAFA — Service & Request Automation</title>
   <style>
     :root {
@@ -107,7 +115,7 @@
     .topbar-left {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       flex-wrap: wrap;
     }
     .logo-title {
@@ -136,6 +144,24 @@
       background: var(--danger-soft);
       color: var(--danger);
     }
+    .notif-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .notif-pill.enabled {
+      background: var(--info-soft);
+      border-color: rgba(37, 99, 235, 0.25);
+      color: var(--info);
+    }
     .topbar-right {
       display: flex;
       align-items: center;
@@ -162,11 +188,89 @@
       border-radius: 999px;
     }
 
+    /* Live Dept Alert Banner */
+    .alert-banner {
+      background: linear-gradient(90deg, #0f766e 0%, #115e59 100%);
+      color: #ffffff;
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 6px 18px rgba(15, 118, 110, 0.2);
+    }
+    .alert-banner.urgent {
+      background: linear-gradient(90deg, #dc2626 0%, #991b1b 100%);
+      box-shadow: 0 6px 18px rgba(220, 38, 38, 0.25);
+    }
+    .alert-banner-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      margin-bottom: 2px;
+    }
+    .alert-banner-sub {
+      font-size: 12px;
+      opacity: 0.92;
+    }
+
     /* Main Container */
     .container {
       max-width: 1240px;
       margin: 0 auto;
       padding: 18px 18px 96px;
+    }
+
+    /* Department Summary Tiles Grid */
+    .dept-tiles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .dept-tile {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .dept-tile:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+    }
+    .dept-tile.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    .dept-tile-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .dept-tile-name {
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .dept-tile-count {
+      font-size: 18px;
+      font-weight: 800;
+    }
+    .dept-tile-sub {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .dept-tile.active .dept-tile-sub {
+      color: rgba(255, 255, 255, 0.85);
     }
 
     /* Filter Bars */
@@ -307,7 +411,6 @@
     .ticket-card.is-priority {
       border-top: 3px solid var(--warn);
     }
-    /* Red highlight for Escalated tickets */
     .ticket-card.is-escalated {
       background: #fff5f5;
       border: 1.5px solid #ef4444;
@@ -674,6 +777,48 @@
       border: 1px solid var(--border);
       display: block;
     }
+    /* V10: push prompt, toast, install hint, info modal */
+    .push-prompt {
+      background: var(--info-soft);
+      border: 1px solid rgba(37, 99, 235, 0.25);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .push-prompt-title { font-size: 13.5px; font-weight: 800; margin-bottom: 2px; }
+    .push-prompt-sub { font-size: 12px; color: var(--muted); }
+    .push-prompt .close-x { background: transparent; border: none; color: var(--muted); }
+    .install-hint {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--info-soft);
+      color: var(--text);
+      font-size: 12.5px;
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 88px;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 200;
+      max-width: 90vw;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+    }
+    .info-list { margin: 4px 0 10px; padding-left: 20px; font-size: 14px; line-height: 1.6; }
+    .info-note { font-size: 12.5px; color: var(--muted); margin: 0; }
+
     .hidden { display: none !important; }
   </style>
 </head>
@@ -698,9 +843,10 @@
       </div>
       <button id="loginBtn" class="btn btn-primary" style="width: 100%; height: 42px; font-size: 14px;">Sign In</button>
       <p id="loginError" style="color: var(--danger); font-size: 12px; margin-top: 10px; display: none;"></p>
+      <div id="installHint" class="install-hint hidden">📲 <strong>iPhone / iPad:</strong> to get alerts, tap <strong>Share → Add to Home Screen</strong>, then open SARAFA from the Home Screen icon.</div>
     </div>
 
-    <!-- FORCE PASSWORD CHANGE CARD (Required immediately on first login) -->
+    <!-- FORCE PASSWORD CHANGE CARD -->
     <div id="forceChangeCard" class="login-card hidden">
       <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
         <span class="brand-badge" style="background: var(--warn-soft); color: var(--warn);">FIRST LOGIN SECURITY</span>
@@ -741,26 +887,53 @@
         <h1 class="logo-title">SARAFA</h1>
         <select id="propertySelect" class="select" style="width: auto; height: 34px; padding: 0 10px; font-size: 13px; font-weight: 700;"></select>
         <span id="syncStatus" class="sync-pill">● Auto-sync</span>
+        <button id="notifToggleBtn" class="notif-pill" type="button" title="Enable Home Screen / Browser Notifications">🔔 Alerts</button>
       </div>
       <div class="topbar-right">
+        <button id="openCustomModalBtn" class="btn" style="height: 32px; font-size: 12px;" type="button">+ Customize</button>
         <div class="user-chip">
           <span id="currentUserName">Full Name</span>
           <span id="currentUserDept" class="dept-tag">FO</span>
         </div>
-        <button id="logoutBtn" class="btn">Sign Out</button>
+        <button id="logoutBtn" class="btn" type="button">Sign Out</button>
       </div>
     </header>
 
     <main class="container">
+      <!-- Push notification prompt (shown until alerts are enabled on this device) -->
+      <section id="pushPromptBanner" class="push-prompt hidden">
+        <div>
+          <div class="push-prompt-title">🔔 Get alerts on this device</div>
+          <div id="pushPromptSub" class="push-prompt-sub"></div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <button id="btnPushPromptAction" class="btn btn-primary" style="height: 32px; font-size: 12px;" type="button">Enable alerts</button>
+          <button id="btnPushPromptDismiss" class="close-x" type="button" aria-label="Dismiss">✕</button>
+        </div>
+      </section>
+
+      <!-- Department Notification Banner (New / Assigned / Escalated requests for target department) -->
+      <section id="deptAlertBanner" class="alert-banner hidden">
+        <div>
+          <div id="deptAlertTitle" class="alert-banner-title">New Department Request</div>
+          <div id="deptAlertSub" class="alert-banner-sub"></div>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <button id="btnViewAlertTicket" class="btn" style="height: 32px; font-size: 12px;" type="button">Open</button>
+          <button id="btnDismissAlert" class="close-x" style="background: rgba(255,255,255,0.2); color: #fff; border: none;" type="button">✕</button>
+        </div>
+      </section>
+
+      <!-- Department Summary Tiles Grid -->
+      <section id="deptTilesGrid" class="dept-tiles-grid"></section>
+
       <!-- Filter Rows -->
       <section class="filter-section">
-        <!-- 4 Statuses: New, On process, Escalated, Closed -->
         <div class="filter-row">
           <span class="filter-label">Status</span>
           <div id="statusFilterGroup" class="pill-group"></div>
         </div>
 
-        <!-- Dynamic Department Pills from Sheet -->
         <div class="filter-row">
           <span class="filter-label">Department</span>
           <div id="deptFilterGroup" class="pill-group"></div>
@@ -786,7 +959,38 @@
     </main>
 
     <!-- Bottom-Right Floating Create Request Button -->
-    <button id="openCreateBtn" class="fab-create">+ Create Request</button>
+    <button id="openCreateBtn" class="fab-create" type="button">+ Create Request</button>
+  </div>
+
+  <!-- QUICK CUSTOMIZE MODAL -->
+  <div id="customModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="modal-title">Multi-Site &amp; Department Setup</h2>
+        <button class="close-x" onclick="closeModal('customModal')">✕</button>
+      </div>
+      <p style="font-size: 12.5px; color: var(--muted); margin-top: 0;">
+        Data automatically syncs from Google Sheet <strong>SARA</strong>. You can also add a Property or Department here for multi-site management.
+      </p>
+
+      <div style="background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; margin-bottom: 14px;">
+        <div class="form-label" style="margin-bottom: 8px;">Add Property / Location</div>
+        <div class="form-grid">
+          <input id="customPropName" class="input" type="text" placeholder="Property Name (e.g. Property3)" />
+          <input id="customPropCode" class="input" type="text" placeholder="Property ID (e.g. RESORT-03)" />
+        </div>
+        <button id="btnAddProperty" class="btn btn-primary" style="margin-top: 10px;" type="button">+ Add Property</button>
+      </div>
+
+      <div style="background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px;">
+        <div class="form-label" style="margin-bottom: 8px;">Add Department &amp; Requirement</div>
+        <div class="form-grid">
+          <input id="customDeptCode" class="input" type="text" placeholder="Dept Code (e.g. Sec, SPA, IT)" />
+          <input id="customReqItem" class="input" type="text" placeholder="Requirement (e.g. Patrol)" />
+        </div>
+        <button id="btnAddDeptReq" class="btn btn-primary" style="margin-top: 10px;" type="button">+ Add Department / Requirement</button>
+      </div>
+    </div>
   </div>
 
   <!-- CREATE TICKET MODAL -->
@@ -799,7 +1003,12 @@
 
       <form id="createTicketForm" class="form-grid" autocomplete="off">
         <div class="form-group">
-          <label class="form-label" for="createDept">Department *</label>
+          <label class="form-label" for="createProperty">Property *</label>
+          <select id="createProperty" class="select" required></select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="createDept">Department (Target Staff) *</label>
           <select id="createDept" class="select" required></select>
         </div>
 
@@ -814,7 +1023,7 @@
           <div id="roomDropdown" class="autocomplete-list"></div>
         </div>
 
-        <div class="form-group">
+        <div class="form-group full">
           <label class="form-label" for="reqSearchInput">Requirement *</label>
           <input id="reqSearchInput" class="input" type="text" placeholder="Select or type requirement..." required />
           <div id="reqDropdown" class="autocomplete-list"></div>
@@ -850,7 +1059,7 @@
 
         <div class="form-group full" style="flex-direction: row; justify-content: flex-end; gap: 10px; margin-top: 6px;">
           <button type="button" class="btn" onclick="closeModal('createModal')">Cancel</button>
-          <button type="submit" id="btnSubmitTicket" class="btn btn-primary">Submit Request</button>
+          <button type="submit" id="btnSubmitTicket" class="btn btn-primary">Submit &amp; Notify Dept</button>
         </div>
       </form>
     </div>
@@ -867,7 +1076,6 @@
         <button class="close-x" onclick="closeModal('detailModal')">✕</button>
       </div>
 
-      <!-- Status & Priority Action Bar -->
       <div class="status-action-bar">
         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
           <span id="detailStatusBadge" class="badge badge-new">New</span>
@@ -881,7 +1089,6 @@
         </div>
       </div>
 
-      <!-- Assign Staff by Ticket Department -->
       <div id="assignSection" class="assign-box">
         <label class="form-label" for="detailAssigneeSelect" style="margin: 0; white-space: nowrap;">Assign Staff:</label>
         <select id="detailAssigneeSelect" class="select" style="flex: 1; min-width: 170px; height: 36px; padding: 0 10px; font-size: 13px;"></select>
@@ -913,18 +1120,41 @@
     </div>
   </div>
 
+  <!-- INFO MODAL (install help, notification help) -->
+  <div id="infoModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 id="infoModalTitle" class="modal-title">Info</h2>
+        <button class="close-x" onclick="closeModal('infoModal')">✕</button>
+      </div>
+      <div id="infoModalBody"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
   <script>
     // =========================================================================
-    // CONFIGURATION: Google Sheet & Apps Script Web App URL
-    // Target Spreadsheet: https://docs.google.com/spreadsheets/d/1jZ70sT7RBUoKGcX3OHhubZDi1GjKLZoek80x1aBR20o/edit?gid=524576860#gid=524576860
+    // CONFIGURATION: Live Deployed Apps Script & Google Sheet SARA (V10)
     // =========================================================================
     const SPREADSHEET_ID = "1jZ70sT7RBUoKGcX3OHhubZDi1GjKLZoek80x1aBR20o";
     const TICKETS_GID = "1380196351";
-    const APPS_SCRIPT_URL = ""; // Paste deployed Web App URL here
-    const AUTO_SYNC_INTERVAL_MS = 6000; // Fast auto-sync for high-volume hotel ops (~10 tickets/min)
-    const ESCALATION_STEP_MS = 15 * 60 * 1000; // Every 15 minutes not Closed -> escalate role level
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyzS_LnPXwdqIbhFd-cVBlzQKvxUT_Sj6FeDXQatPwnAfb-0ib5h87EAGqux0VyhAl_/exec";
+    const AUTO_SYNC_INTERVAL_MS = 10000;
+    const APP_VERSION = "V10";
+    const STATE_KEY = "sarafa_state_v10";
+    const SESSION_KEY = "sarafa_session_v10";
+    // true  = stay signed in on this device until "Sign Out" (needed for a Home Screen app that receives alerts)
+    // false = ask for the PIN every time the app is opened (shared computers)
+    const SESSION_PERSIST = true;
+    const ESCALATION_STEP_MS = 15 * 60 * 1000;
 
-    const STATUS_LIST = ["New", "On process", "Escalated", "Closed"];
+    function isStandaloneHomeScreen() {
+      return Boolean(
+        (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+        window.navigator.standalone === true
+      );
+    }
 
     function normalizeDept(dept) {
       const raw = String(dept || "").trim();
@@ -932,21 +1162,28 @@
       const upper = raw.toUpperCase();
       if (upper === "ALL") return "ALL";
       if (upper === "F&B" || upper === "FB" || upper === "FNB" || upper === "FOOD&BEVERAGE") return "F&B";
-      return upper;
+      if (upper === "SEC" || upper === "SECURITY") return "Sec";
+      return raw.length <= 4 ? raw.toUpperCase() : raw;
+    }
+
+    function deptKey(dept) {
+      const d = normalizeDept(dept);
+      if (d.toLowerCase() === "sec") return "SEC";
+      return d.toUpperCase();
     }
 
     function formatDeptLabel(dept) {
-      return normalizeDept(dept);
+      const d = normalizeDept(dept);
+      if (d.toLowerCase() === "sec") return "Sec";
+      return d;
     }
 
-    // Strip role/department parenthetical suffixes so display name is strictly FullName
     function cleanFullNameOnly(rawName, fallbackId) {
       const s = String(rawName || fallbackId || "").trim();
       if (!s) return "";
       return s.replace(/\s*\([^)]*\)\s*$/g, "").trim() || s;
     }
 
-    // Role Levels: 1 = Staff, 2 = Duty Manager, 3 = HOD, 4 = GM
     function normalizeRoleLevel(role) {
       const s = String(role || "").trim().toUpperCase();
       if (s.startsWith("L4") || s === "4" || s === "GM" || s === "ADMIN") return 4;
@@ -961,7 +1198,6 @@
       return map[n];
     }
 
-    // Strictly 4 statuses: "New", "On process", "Escalated", "Closed"
     function normalizeStatus(rawStatus) {
       const s = String(rawStatus || "").trim().toLowerCase().replace(/[\s_-]+/g, "");
       if (s === "closed" || s === "close" || s === "archive" || s === "archived") return "Closed";
@@ -978,7 +1214,6 @@
       return "badge-new";
     }
 
-    // Password policy: >= 8 chars, uppercase, lowercase, number, special char
     function checkPasswordPolicy(pw) {
       const val = String(pw || "");
       return {
@@ -1023,6 +1258,28 @@
       return "";
     }
 
+    function isPropertyActive(p) {
+      if (!p) return false;
+      const val = p.Active;
+      if (val === false) return false;
+      const s = String(val === undefined || val === null ? "TRUE" : val).trim().toUpperCase();
+      return s !== "FALSE" && s !== "0" && s !== "INACTIVE" && s !== "NO";
+    }
+
+    function normalizePropertyRecord(raw, idx = 0) {
+      const p = raw || {};
+      const name = String(p.PropertyName || p.Name || p.PropertyID || `Property ${idx + 1}`).trim();
+      const rawId = String(p.PropertyID || p.ID || "").trim();
+      const id = rawId || name.toUpperCase().replace(/[^A-Z0-9]+/g, "-");
+      return {
+        ...p,
+        PropertyID: id,
+        PropertyName: name,
+        Location: String(p.Location || "").trim(),
+        Active: isPropertyActive(p)
+      };
+    }
+
     function normalizeUserRecord(raw) {
       const u = raw || {};
       const uid = String(u.UserID || u.UserId || u.userid || u.Username || "").trim();
@@ -1053,11 +1310,11 @@
       return Array.from(byId.values());
     }
 
-    // Initial baseline synced from SARA spreadsheet (dynamically overwritten when Sheet updates)
     const DEFAULT_DATA = {
       properties: [
-        { PropertyID: "RESORT-01", PropertyName: "Property1", Location: "Phuoc Hai", Active: true },
-        { PropertyID: "RESORT-02", PropertyName: "Property2", Location: "Da Lat", Active: true }
+        { PropertyID: "RESORT-01", PropertyName: "Property1", Location: "", Active: true },
+        { PropertyID: "RESORT-02", PropertyName: "Property2", Location: "", Active: true },
+        { PropertyID: "PROPERTY-3", PropertyName: "Property3", Location: "", Active: true }
       ],
       rooms: [
         "5110","5120","5130","5150","5160","5170","5171","5172","5180","5181","5182",
@@ -1076,84 +1333,11 @@
         "FO": ["Checkin", "Checkout", "Buggy", "Key lost"],
         "HK": ["MUR", "Touch up", "Turn down", "Mop floor"],
         "ENG": ["AC", "Toilet stuck"],
-        "F&B": ["Room Service"]
+        "F&B": ["Room Service"],
+        "Sec": ["Patrol"]
       },
-      users: [
-        { UserID: "Annguyen", PinCode: "1111", FullName: "Nguyễn Văn An", Role: 1, Department: "ALL", PropertyID: "ALL", Active: true, PasswordChanged: false },
-        { UserID: "Binhtran", PinCode: "2222", FullName: "Trần Thị Bình", Role: 2, Department: "FO", PropertyID: "RESORT-01", Active: true, PasswordChanged: false },
-        { UserID: "Cuongle", PinCode: "3333", FullName: "Lê Hoàng Cường", Role: 3, Department: "ENG", PropertyID: "RESORT-01", Active: true, PasswordChanged: false },
-        { UserID: "DungPham", PinCode: "4444", FullName: "Phạm Minh Dung", Role: 3, Department: "HK", PropertyID: "RESORT-01", Active: true, PasswordChanged: false },
-        { UserID: "Emvo", PinCode: "5555", FullName: "Võ Quốc Em", Role: 1, Department: "ENG", PropertyID: "RESORT-01", Active: true, PasswordChanged: false },
-        { UserID: "Hadang", PinCode: "6666", FullName: "Đặng Thu Hà", Role: 1, Department: "HK", PropertyID: "RESORT-01", Active: true, PasswordChanged: false },
-        { UserID: "Baohoang", PinCode: "7777", FullName: "Hoàng Gia Bảo", Role: 1, Department: "FO", PropertyID: "RESORT-01", Active: true, PasswordChanged: false },
-        { UserID: "Lanngo", PinCode: "8888", FullName: "Ngô Thanh Lan", Role: 1, Department: "F&B", PropertyID: "RESORT-01", Active: false, PasswordChanged: false },
-        { UserID: "Phuongvo", PinCode: "Haiphuong@1", FullName: "Võ Nguyễn Hải Phượng", Role: 1, Department: "FO", PropertyID: "RESORT-01", Active: true, PasswordChanged: false }
-      ],
-      tickets: [
-        {
-          TicketID: "TK-1001",
-          PropertyID: "RESORT-01",
-          RoomNumber: "101",
-          LocationArea: "Phòng khách",
-          Category: "Điều hòa / AC",
-          Department: "ENG",
-          Priority: true,
-          Title: "Máy lạnh phòng 101 không mát, báo lỗi E4",
-          Description: "Khách VIP1 vừa check-in báo phòng nóng.",
-          Status: "On process",
-          EscalationLevel: 1,
-          SLA_Minutes: 20,
-          CreatedAt: new Date(Date.now() - 5 * 60000).toISOString(),
-          DueAt: new Date(Date.now() + 15 * 60000).toISOString(),
-          UpdatedAt: new Date(Date.now() - 5 * 60000).toISOString(),
-          ResolvedAt: "",
-          CreatedBy: "Hoàng Gia Bảo",
-          AssignedTo: "Võ Quốc Em",
-          AttachmentURL: ""
-        },
-        {
-          TicketID: "TK-1002",
-          PropertyID: "RESORT-01",
-          RoomNumber: "308",
-          LocationArea: "Phòng khách",
-          Category: "Dọn phòng gấp (Rush Room)",
-          Department: "HK",
-          Priority: true,
-          Title: "Dọn gấp phòng 308 cho khách VIP1 sắp đến",
-          Description: "Chuyến bay hạ cánh sớm 30 phút.",
-          Status: "Escalated",
-          EscalationLevel: 3,
-          SLA_Minutes: 15,
-          CreatedAt: new Date(Date.now() - 35 * 60000).toISOString(),
-          DueAt: new Date(Date.now() - 20 * 60000).toISOString(),
-          UpdatedAt: new Date(Date.now() - 5 * 60000).toISOString(),
-          ResolvedAt: "",
-          CreatedBy: "Hoàng Gia Bảo",
-          AssignedTo: "Phạm Minh Dung",
-          AttachmentURL: ""
-        },
-        {
-          TicketID: "TK-1003",
-          PropertyID: "RESORT-01",
-          RoomNumber: "205",
-          LocationArea: "Phòng khách",
-          Category: "Amenity / Khăn / Nước",
-          Department: "HK",
-          Priority: false,
-          Title: "Bổ sung thêm 2 khăn tắm & bộ bàn chải",
-          Description: "Khách gọi tổng đài.",
-          Status: "New",
-          EscalationLevel: 1,
-          SLA_Minutes: 30,
-          CreatedAt: new Date(Date.now() - 4 * 60000).toISOString(),
-          DueAt: new Date(Date.now() + 26 * 60000).toISOString(),
-          UpdatedAt: new Date(Date.now() - 4 * 60000).toISOString(),
-          ResolvedAt: "",
-          CreatedBy: "Hoàng Gia Bảo",
-          AssignedTo: "Đặng Thu Hà",
-          AttachmentURL: ""
-        }
-      ],
+      users: [],
+      tickets: [],
       messages: []
     };
 
@@ -1167,14 +1351,385 @@
       currentUser: null,
       pendingFirstLoginUser: null,
       selectedProperty: "RESORT-01",
-      selectedStatus: "ALL_ACTIVE", // "ALL_ACTIVE" | "New" | "On process" | "Escalated" | "Closed"
+      selectedStatus: "ALL_ACTIVE",
       selectedDept: "ALL",
       selectedPriority: "ALL",
       searchQuery: "",
       activeTicketId: null,
+      activeAlertTicketId: null,
+      notifiedTicketIds: [],
       pendingPhotoBase64: "",
-      pendingPhotoName: ""
+      pendingPhotoName: "",
+      auth: null,
+      pendingPin: "",
+      pushActive: null,
+      pushSynced: false,
+      vapidPublicKey: "",
+      pendingOpenTicketId: ""
     };
+
+    // =========================================================================
+    // DEPARTMENT & HOME-SCREEN NOTIFICATION ENGINE
+    // =========================================================================
+    function playNotificationChime(urgent = false) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = urgent ? "sawtooth" : "sine";
+        osc.frequency.setValueAtTime(urgent ? 880 : 660, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (urgent ? 0.35 : 0.22));
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + (urgent ? 0.36 : 0.24));
+      } catch (e) {}
+    }
+
+    // ---------- device / browser capabilities ----------
+    const IS_IOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const PUSH_SUPPORTED = ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window);
+    let swRegistration = null;
+    let toastTimer = null;
+
+    function showToast(msg, ms = 4000) {
+      const el = document.getElementById("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), ms);
+    }
+
+    // html must be a trusted, static string (never user data)
+    function showInfoModal(title, html) {
+      document.getElementById("infoModalTitle").textContent = title;
+      document.getElementById("infoModalBody").innerHTML = html;
+      document.getElementById("infoModal").classList.add("open");
+    }
+
+    function showInstallHelp() {
+      if (IS_IOS) {
+        showInfoModal("Get alerts on iPhone / iPad", `
+          <ol class="info-list">
+            <li>Open this page in <strong>Safari</strong>.</li>
+            <li>Tap the <strong>Share</strong> button, then <strong>Add to Home Screen</strong>.</li>
+            <li>Open <strong>SARAFA</strong> from the new Home Screen icon and sign in.</li>
+            <li>Tap <strong>🔔 Enable alerts</strong> and choose <strong>Allow</strong>.</li>
+          </ol>
+          <p class="info-note">Needs iOS / iPadOS 16.4 or newer. Alerts only work from the Home Screen icon, not from the Safari tab.</p>`);
+      } else {
+        showInfoModal("Add SARAFA to your Home Screen", `
+          <ol class="info-list">
+            <li>Open this page in <strong>Chrome</strong>.</li>
+            <li>Menu <strong>⋮</strong> → <strong>Install app</strong> (or <strong>Add to Home screen</strong>).</li>
+            <li>Open SARAFA from the new icon, sign in and tap <strong>🔔 Enable alerts</strong>.</li>
+          </ol>`);
+      }
+    }
+
+    function registerServiceWorker() {
+      if (!("serviceWorker" in navigator)) return;
+      navigator.serviceWorker.register("./sw.js").then(reg => { swRegistration = reg; }).catch(() => {});
+      navigator.serviceWorker.addEventListener("message", ev => {
+        const d = ev.data || {};
+        if (d.type === "open-ticket" && d.ticketId) openTicketFromLink(d.ticketId);
+        if (d.type === "resubscribe") ensurePushSubscription({ prompt: false });
+      });
+    }
+
+    function getServiceWorkerReady(timeoutMs = 8000) {
+      return Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Service worker is not ready")), timeoutMs))
+      ]);
+    }
+
+    function urlBase64ToUint8Array(b64) {
+      const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+      const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+      const out = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+      return out;
+    }
+
+    function deviceLabel() {
+      const ua = navigator.userAgent;
+      const os = IS_IOS ? "iOS" : /android/i.test(ua) ? "Android" : /windows/i.test(ua) ? "Windows" : /mac/i.test(ua) ? "Mac" : "Device";
+      return os + (isStandaloneHomeScreen() ? " (Home Screen)" : " (Browser)");
+    }
+
+    // Registers THIS device for push and links it to the signed-in user.
+    // Call with prompt:true only from a tap (iOS requires a user gesture for the permission dialog).
+    async function ensurePushSubscription({ prompt = false } = {}) {
+      if (!PUSH_SUPPORTED || !state.auth) return false;
+      try {
+        if (Notification.permission === "default") {
+          if (!prompt) return false;
+          await Notification.requestPermission();
+        }
+        if (Notification.permission !== "granted") {
+          updateNotifButtonUI();
+          return false;
+        }
+        if (!state.vapidPublicKey) {
+          state.pushActive = false;
+          updateNotifButtonUI();
+          if (prompt) showToast("Push is not set up on the server yet (run setupPush in Apps Script).");
+          return false;
+        }
+
+        const reg = await getServiceWorkerReady();
+        const keyBytes = urlBase64ToUint8Array(state.vapidPublicKey);
+        let sub = await reg.pushManager.getSubscription();
+        if (sub) {
+          const cur = sub.options && sub.options.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+          const same = cur && cur.length === keyBytes.length && cur.every((v, i) => v === keyBytes[i]);
+          if (!same) { await sub.unsubscribe(); sub = null; }
+        }
+        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes });
+
+        const res = await pushToGoogleSheet({
+          action: "subscribePush",
+          subscription: sub.toJSON(),
+          device: deviceLabel(),
+          userAgent: navigator.userAgent
+        });
+        state.pushActive = Boolean(res && res.ok);
+        updateNotifButtonUI();
+        return state.pushActive;
+      } catch (err) {
+        state.pushActive = false;
+        updateNotifButtonUI();
+        if (prompt) showToast("Could not turn on alerts: " + (err && err.message ? err.message : err));
+        return false;
+      }
+    }
+
+    function maybeSyncPushSubscription() {
+      if (state.pushSynced || !state.auth || !PUSH_SUPPORTED) return;
+      if (Notification.permission !== "granted" || !state.vapidPublicKey) return;
+      state.pushSynced = true;
+      ensurePushSubscription({ prompt: false });
+    }
+
+    // On sign-out, stop alerts for that user on this device (the browser subscription itself is kept
+    // and simply re-linked to whoever signs in next).
+    async function unlinkPushFromThisDevice(authSnapshot) {
+      if (!PUSH_SUPPORTED || !authSnapshot) return;
+      try {
+        const reg = await getServiceWorkerReady(3000);
+        const sub = await reg.pushManager.getSubscription();
+        if (!sub) return;
+        await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "unsubscribePush", auth: authSnapshot, endpoint: sub.endpoint })
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
+    function describePushError(res) {
+      if (!res) return "Could not reach the server. Check your connection.";
+      if (res.error === "NO_SUBSCRIPTION") return "This device is not registered yet. Tap the bell again.";
+      if (res.error === "PUSH_NOT_CONFIGURED") return "Push is not set up on the server (run setupPush in Apps Script).";
+      if (res.error === "AUTH") return "Session expired. Please sign in again.";
+      const bad = (res.results || []).find(r => !r.ok);
+      if (bad) return `The push service refused the message (code ${bad.code}). Check the PushSubscriptions sheet, LastStatus column.`;
+      return res.error || "Test failed.";
+    }
+
+    async function onNotifButtonClick() {
+      if (!PUSH_SUPPORTED) {
+        if (!isStandaloneHomeScreen()) showInstallHelp();
+        else showInfoModal("Alerts not supported", "<p>This browser cannot receive push notifications. In-app banners still work while SARAFA is open.</p>");
+        return;
+      }
+      if (Notification.permission === "denied") {
+        showInfoModal("Notifications are blocked", IS_IOS
+          ? "<p>Open the iPhone <strong>Settings</strong> app → <strong>Notifications</strong> → <strong>SARAFA</strong> and turn on <strong>Allow Notifications</strong>.</p>"
+          : "<p>Open the browser/app <strong>Site settings</strong> for this page and set <strong>Notifications</strong> to <strong>Allow</strong>.</p>");
+        return;
+      }
+      if (Notification.permission === "default" || state.pushActive !== true) {
+        const ok = await ensurePushSubscription({ prompt: true });
+        if (ok) showToast("Alerts are on for this device.");
+        return;
+      }
+      showToast("Sending a test alert...");
+      const res = await pushToGoogleSheet({ action: "testPush" });
+      if (res && res.ok) showToast("Test sent — it should arrive within a few seconds.");
+      else showToast(describePushError(res), 6000);
+    }
+
+    function updateNotifButtonUI() {
+      const btn = document.getElementById("notifToggleBtn");
+      if (btn) {
+        const tag = isStandaloneHomeScreen() ? " (Home)" : "";
+        if (!PUSH_SUPPORTED) {
+          btn.className = "notif-pill";
+          btn.textContent = (IS_IOS && !isStandaloneHomeScreen()) ? "📲 Install app" : `🔔 In-app only${tag}`;
+        } else if (Notification.permission === "granted") {
+          if (state.pushActive === false) {
+            btn.className = "notif-pill";
+            btn.textContent = `🔔 Finish setup${tag}`;
+          } else {
+            btn.className = "notif-pill enabled";
+            btn.textContent = `🔔 Alerts On${tag}`;
+          }
+        } else if (Notification.permission === "denied") {
+          btn.className = "notif-pill";
+          btn.textContent = `🔕 Blocked${tag}`;
+        } else {
+          btn.className = "notif-pill";
+          btn.textContent = `🔔 Enable alerts${tag}`;
+        }
+      }
+      updatePushPrompt();
+      updateInstallHint();
+    }
+
+    function updateInstallHint() {
+      const el = document.getElementById("installHint");
+      if (!el) return;
+      el.classList.toggle("hidden", !(IS_IOS && !isStandaloneHomeScreen()));
+    }
+
+    function pushPromptDismissed() {
+      try {
+        const t = Number(localStorage.getItem("sarafa_push_prompt_dismissed") || 0);
+        return t && Date.now() - t < 24 * 3600 * 1000;
+      } catch (e) { return false; }
+    }
+
+    function updatePushPrompt() {
+      const el = document.getElementById("pushPromptBanner");
+      if (!el) return;
+      const needInstall = !PUSH_SUPPORTED && IS_IOS && !isStandaloneHomeScreen();
+      const needEnable = PUSH_SUPPORTED && (Notification.permission === "default" || (Notification.permission === "granted" && state.pushActive === false));
+      const show = Boolean(state.currentUser) && (needInstall || needEnable) && !pushPromptDismissed();
+      el.classList.toggle("hidden", !show);
+      if (!show) return;
+      document.getElementById("pushPromptSub").textContent = needInstall
+        ? "Add SARAFA to your Home Screen to receive alerts for your department and tasks assigned to you."
+        : "Receive new requests for your department and tasks assigned to you, even when the app is closed.";
+      document.getElementById("btnPushPromptAction").textContent = needInstall ? "How to install" : "Enable alerts";
+    }
+
+    document.getElementById("btnPushPromptAction").addEventListener("click", () => {
+      if (!PUSH_SUPPORTED) showInstallHelp(); else onNotifButtonClick();
+    });
+    document.getElementById("btnPushPromptDismiss").addEventListener("click", () => {
+      try { localStorage.setItem("sarafa_push_prompt_dismissed", String(Date.now())); } catch (e) {}
+      updatePushPrompt();
+    });
+
+    function isTicketAssignedToMe(ticket) {
+      if (!state.currentUser || !ticket) return false;
+      const me = cleanFullNameOnly(state.currentUser.FullName, state.currentUser.UserID).toLowerCase();
+      const assigned = cleanFullNameOnly(ticket.AssignedTo, "").toLowerCase();
+      return Boolean(assigned) && assigned === me;
+    }
+
+    function isTicketForMyDept(ticket) {
+      if (!state.currentUser || !ticket) return false;
+      if (isTicketAssignedToMe(ticket)) return true;
+      const myProp = String(state.currentUser.PropertyID || "ALL").trim().toUpperCase();
+      if (myProp && myProp !== "ALL" && String(ticket.PropertyID || "").trim().toUpperCase() !== myProp) return false;
+      const myDept = deptKey(state.currentUser.Department);
+      if (myDept === "ALL") return true;
+      return deptKey(ticket.Department) === myDept;
+    }
+
+    // Phone/desktop system notification created by the page itself (only used when real push is not active).
+    async function showLocalNotification(title, body, ticketId, urgent) {
+      try {
+        const reg = swRegistration || (await getServiceWorkerReady(3000));
+        await reg.showNotification(title, {
+          body: body,
+          tag: String(ticketId || "sarafa"),
+          renotify: true,
+          icon: "./icon-192.png",
+          badge: "./badge-96.png",
+          requireInteraction: Boolean(urgent),
+          data: { ticketId: ticketId }
+        });
+      } catch (e) {}
+    }
+
+    function triggerDepartmentNotification(ticket, reasonText = "") {
+      if (!state.currentUser || !ticket) return;
+      if (!isTicketForMyDept(ticket)) return;
+      if (normalizeStatus(ticket.Status) === "Closed") return;
+
+      const key = `${ticket.TicketID}:${normalizeStatus(ticket.Status)}:${cleanFullNameOnly(ticket.AssignedTo, "")}:${normalizeRoleLevel(ticket.EscalationLevel)}`;
+      if (state.notifiedTicketIds.includes(key)) return;
+      state.notifiedTicketIds.push(key);
+      if (state.notifiedTicketIds.length > 200) state.notifiedTicketIds.shift();
+
+      const deptLabel = formatDeptLabel(ticket.Department);
+      const urgent = normalizeStatus(ticket.Status) === "Escalated" || isTicketPriority(ticket);
+      const title = `${urgent ? "🚨" : "🔔"} [${deptLabel}] Room ${ticket.RoomNumber} — ${ticket.Category || ticket.Title}`;
+      const body = reasonText || `${ticket.Title} (${ticket.TicketID})`;
+
+      state.activeAlertTicketId = ticket.TicketID;
+      const banner = document.getElementById("deptAlertBanner");
+      if (banner) {
+        banner.className = "alert-banner" + (urgent ? " urgent" : "");
+        document.getElementById("deptAlertTitle").textContent = title;
+        document.getElementById("deptAlertSub").textContent = `${body} • ${isStandaloneHomeScreen() ? "Home Screen WebApp" : "WebApp"}`;
+        banner.classList.remove("hidden");
+      }
+
+      playNotificationChime(urgent);
+      if (navigator.vibrate) {
+        try { navigator.vibrate(urgent ? [160, 80, 160] : [120]); } catch (e) {}
+      }
+
+      // When real push is active the server already notifies this device; do not double up.
+      if (state.pushActive !== true && "Notification" in window && Notification.permission === "granted" && document.hidden) {
+        showLocalNotification(title, body, ticket.TicketID, urgent);
+      }
+    }
+
+    // ---------- open a ticket from a notification / link ----------
+    function captureDeepLink() {
+      try {
+        const u = new URL(location.href);
+        const id = u.searchParams.get("ticket");
+        if (id) {
+          state.pendingOpenTicketId = id;
+          u.searchParams.delete("ticket");
+          history.replaceState(null, "", u.pathname + u.search + u.hash);
+        }
+      } catch (e) {}
+    }
+
+    function openTicketFromLink(ticketId) {
+      state.pendingOpenTicketId = String(ticketId || "");
+      openPendingTicketIfAny();
+    }
+
+    function openPendingTicketIfAny() {
+      if (!state.currentUser || !state.pendingOpenTicketId) return;
+      const id = state.pendingOpenTicketId;
+      const t = state.tickets.find(x => String(x.TicketID) === String(id));
+      if (!t) return; // not synced yet; retried after the next sync
+      state.pendingOpenTicketId = "";
+      if (t.PropertyID) state.selectedProperty = t.PropertyID;
+      renderAll();
+      openDetailModal(t.TicketID);
+    }
+
+    document.getElementById("notifToggleBtn").addEventListener("click", onNotifButtonClick);
+    document.getElementById("btnDismissAlert").addEventListener("click", () => {
+      document.getElementById("deptAlertBanner").classList.add("hidden");
+    });
+    document.getElementById("btnViewAlertTicket").addEventListener("click", () => {
+      if (state.activeAlertTicketId) openDetailModal(state.activeAlertTicketId);
+    });
 
     function isUserActive(u) {
       const val = u.Active;
@@ -1191,32 +1746,30 @@
       return false;
     }
 
-    // Dynamically collect all departments from Sheet data (Users, Tickets, Requirements)
     function discoverAllDepartments() {
-      const set = new Set();
-      Object.keys(state.requirements || {}).forEach(d => {
+      const map = new Map();
+      const addDept = d => {
         const nd = normalizeDept(d);
-        if (nd && nd !== "ALL") set.add(nd);
-      });
-      (state.users || []).forEach(u => {
-        const nd = normalizeDept(u.Department);
-        if (nd && nd !== "ALL") set.add(nd);
-      });
-      (state.tickets || []).forEach(t => {
-        const nd = normalizeDept(t.Department);
-        if (nd && nd !== "ALL") set.add(nd);
-      });
-      if (!set.size) {
-        ["FO", "HK", "ENG", "F&B"].forEach(d => set.add(d));
+        if (!nd || deptKey(nd) === "ALL") return;
+        const k = deptKey(nd);
+        if (!map.has(k)) map.set(k, nd);
+      };
+
+      Object.keys(state.requirements || {}).forEach(addDept);
+      (state.users || []).forEach(u => addDept(u.Department));
+      (state.tickets || []).forEach(t => addDept(t.Department));
+
+      if (!map.size) {
+        ["FO", "HK", "ENG", "F&B", "Sec"].forEach(addDept);
       }
-      return Array.from(set);
+      return Array.from(map.values());
     }
 
     function normalizeRequirementMap(rawReq) {
       const normalized = {};
       Object.keys(rawReq || {}).forEach(k => {
         const canon = normalizeDept(k);
-        if (!canon || canon === "ALL") return;
+        if (!canon || deptKey(canon) === "ALL") return;
         const items = Array.isArray(rawReq[k]) ? rawReq[k] : [];
         if (!normalized[canon]) normalized[canon] = [];
         items.forEach(item => {
@@ -1230,11 +1783,13 @@
     }
 
     function initState() {
-      const saved = localStorage.getItem("sarafa_state_v7");
+      try { localStorage.removeItem("sarafa_state_v9"); localStorage.removeItem("sarafa_user_v9"); } catch (e) {} // old V9 cache held PINs
+      let saved = null;
+      try { saved = localStorage.getItem(STATE_KEY); } catch (e) {}
       if (saved) {
         try {
           const parsed = JSON.parse(saved);
-          state.properties = parsed.properties || DEFAULT_DATA.properties;
+          state.properties = (parsed.properties || DEFAULT_DATA.properties).map(normalizePropertyRecord);
           state.rooms = parsed.rooms || DEFAULT_DATA.rooms;
           state.requirements = normalizeRequirementMap(parsed.requirements || DEFAULT_DATA.requirements);
           state.users = mergeUsersWithSeed(parsed.users || DEFAULT_DATA.users);
@@ -1247,9 +1802,14 @@
         resetToDefault();
       }
 
+      const activeProps = state.properties.filter(isPropertyActive);
+      if (activeProps.length && !activeProps.some(p => p.PropertyID === state.selectedProperty)) {
+        state.selectedProperty = activeProps[0].PropertyID;
+      }
+
       state.currentUser = null;
       state.pendingFirstLoginUser = null;
-      localStorage.removeItem("sarafa_user_v7");
+      updateNotifButtonUI();
     }
 
     function normalizeTicketRecord(t) {
@@ -1259,6 +1819,7 @@
       if (st === "Escalated" && escLv < 2) escLv = 2;
       return {
         ...t,
+        PropertyID: String(t.PropertyID || "RESORT-01").trim() || "RESORT-01",
         Department: normalizeDept(t.Department),
         Priority: isTicketPriority(t),
         Status: st,
@@ -1270,7 +1831,7 @@
     }
 
     function resetToDefault() {
-      state.properties = JSON.parse(JSON.stringify(DEFAULT_DATA.properties));
+      state.properties = JSON.parse(JSON.stringify(DEFAULT_DATA.properties)).map(normalizePropertyRecord);
       state.rooms = JSON.parse(JSON.stringify(DEFAULT_DATA.rooms));
       state.requirements = normalizeRequirementMap(DEFAULT_DATA.requirements);
       state.users = mergeUsersWithSeed(DEFAULT_DATA.users);
@@ -1279,21 +1840,39 @@
       saveState();
     }
 
+    function stripHeavy(item) {
+      if (item && typeof item.AttachmentURL === "string" && item.AttachmentURL.startsWith("data:")) {
+        return { ...item, AttachmentURL: "" };
+      }
+      return item;
+    }
+
+    // Never throws: a full browser storage must not stop a ticket from being sent to the server.
     function saveState() {
-      localStorage.setItem("sarafa_state_v7", JSON.stringify({
+      const slim = {
         properties: state.properties,
         rooms: state.rooms,
         requirements: state.requirements,
         users: state.users,
-        tickets: state.tickets,
-        messages: state.messages
-      }));
+        tickets: state.tickets.map(stripHeavy),
+        messages: state.messages.map(stripHeavy)
+      };
+      try {
+        localStorage.setItem(STATE_KEY, JSON.stringify(slim));
+      } catch (e) {
+        try {
+          slim.tickets = slim.tickets.slice(0, 150);
+          slim.messages = slim.messages.slice(-400);
+          localStorage.setItem(STATE_KEY, JSON.stringify(slim));
+        } catch (e2) {}
+      }
     }
 
     // =========================================================================
-    // 15-MINUTE ESCALATION ENGINE (Every 15 mins not Closed -> higher role level)
+    // 15-MINUTE ESCALATION ENGINE
     // =========================================================================
     function evaluateEscalations() {
+      if (!state.currentUser) return;
       const nowMs = Date.now();
       let changed = false;
 
@@ -1305,7 +1884,7 @@
         if (!createdMs || isNaN(createdMs)) return;
 
         const elapsedMs = Math.max(0, nowMs - createdMs);
-        const stepsElapsed = Math.floor(elapsedMs / ESCALATION_STEP_MS); // 0 at 0-14m, 1 at 15m, 2 at 30m, 3 at 45m
+        const stepsElapsed = Math.floor(elapsedMs / ESCALATION_STEP_MS);
         const targetLevel = Math.min(4, 1 + stepsElapsed);
         const currentLevel = normalizeRoleLevel(t.EscalationLevel);
 
@@ -1315,7 +1894,6 @@
           t.Status = "Escalated";
           t.UpdatedAt = new Date(nowMs).toISOString();
 
-          // Notify / assign up to higher role in same department if unassigned or lower role
           const higherStaff = getHigherLevelStaff(t.Department, targetLevel);
           if (higherStaff.length && (!t.AssignedTo || normalizeRoleLevel(getStaffRoleByName(t.AssignedTo)) < targetLevel)) {
             t.AssignedTo = higherStaff[0].FullName;
@@ -1334,6 +1912,8 @@
           };
           state.messages.push(logMsg);
           changed = true;
+
+          triggerDepartmentNotification(t, `Escalated to ${formatRoleLevel(targetLevel)}`);
 
           pushToGoogleSheet({
             action: "escalateTicket",
@@ -1363,20 +1943,20 @@
     }
 
     function getHigherLevelStaff(dept, minLevel) {
-      const targetDept = normalizeDept(dept);
+      const targetKey = deptKey(dept);
       const matches = state.users.filter(u => {
         if (!isUserActive(u)) return false;
         const lv = normalizeRoleLevel(u.Role);
         if (lv < minLevel) return false;
-        const uDept = normalizeDept(u.Department);
-        return uDept === targetDept || uDept === "ALL";
+        const uKey = deptKey(u.Department);
+        return uKey === targetKey || uKey === "ALL";
       });
       if (matches.length) return matches;
       return state.users.filter(u => isUserActive(u) && normalizeRoleLevel(u.Role) >= minLevel);
     }
 
     // =========================================================================
-    // AUTO-SYNC ENGINE (High-concurrency safe for ~10 tickets/min company-wide)
+    // AUTO-SYNC ENGINE
     // =========================================================================
     let isSyncInFlight = false;
     let lastAutoSyncAt = 0;
@@ -1384,21 +1964,20 @@
     async function syncWithGoogleSheet(silent = true, force = false) {
       evaluateEscalations();
 
+      // Before sign-in there is nothing to download (data needs a session token)
+      if (!state.auth) { pingServerForLoginBadge(); return; }
+
       const pill = document.getElementById("syncStatus");
       const loginPill = document.getElementById("loginSyncBadge");
 
       if (!APPS_SCRIPT_URL) {
         if (state.currentUser) renderAll();
-        if (loginPill) {
-          loginPill.className = "sync-pill";
-          loginPill.textContent = "● Auto-sync Ready";
-        }
         return;
       }
 
       const now = Date.now();
       if (isSyncInFlight) return;
-      if (!force && now - lastAutoSyncAt < 2500) return;
+      if (!force && now - lastAutoSyncAt < 2000) return;
 
       isSyncInFlight = true;
       lastAutoSyncAt = now;
@@ -1413,12 +1992,20 @@
       }
 
       try {
-        const res = await fetch(`${APPS_SCRIPT_URL}?action=getAllData&spreadsheetId=${SPREADSHEET_ID}&ticketsGid=${TICKETS_GID}&_t=${now}`);
+        const q = `action=getAllData&uid=${encodeURIComponent(state.auth.userId)}&token=${encodeURIComponent(state.auth.token)}&_t=${now}`;
+        const res = await fetch(`${APPS_SCRIPT_URL}?${q}`);
         const data = await res.json();
+        if (data && data.error === "AUTH") {
+          handleLogout("Session expired. Please sign in again.");
+          return;
+        }
         if (data && data.ok) {
+          const prevTickets = new Map((state.tickets || []).map(x => [String(x.TicketID), x]));
+          if (typeof data.vapidPublicKey === "string") state.vapidPublicKey = data.vapidPublicKey;
+
           if (Array.isArray(data.properties) && data.properties.length) {
-            state.properties = data.properties;
-            const activeProps = state.properties.filter(p => String(p.Active).toUpperCase() !== "FALSE");
+            state.properties = data.properties.map((p, i) => normalizePropertyRecord(p, i));
+            const activeProps = state.properties.filter(isPropertyActive);
             if (activeProps.length && !activeProps.some(p => p.PropertyID === state.selectedProperty)) {
               state.selectedProperty = activeProps[0].PropertyID;
             }
@@ -1434,6 +2021,22 @@
           }
           if (Array.isArray(data.tickets)) {
             state.tickets = data.tickets.map(normalizeTicketRecord);
+            if (state.currentUser && (prevTickets.size > 0 || state.ticketsBaselined)) {
+              state.tickets.forEach(t => {
+                const prev = prevTickets.get(String(t.TicketID));
+                if (!prev) {
+                  if (isTicketAssignedToMe(t)) triggerDepartmentNotification(t, "Assigned to you");
+                  else if (isTicketForMyDept(t)) triggerDepartmentNotification(t, `New request for ${formatDeptLabel(t.Department)}`);
+                  return;
+                }
+                if (isTicketAssignedToMe(t) && !isTicketAssignedToMe(prev)) {
+                  triggerDepartmentNotification(t, "Assigned to you");
+                } else if (normalizeRoleLevel(t.EscalationLevel) > normalizeRoleLevel(prev.EscalationLevel) && isTicketForMyDept(t)) {
+                  triggerDepartmentNotification(t, `Escalated to ${formatRoleLevel(t.EscalationLevel)}`);
+                }
+              });
+            }
+            state.ticketsBaselined = true;
           }
           if (Array.isArray(data.messages)) {
             state.messages = data.messages;
@@ -1453,6 +2056,8 @@
           evaluateEscalations();
           saveState();
           if (state.currentUser) renderAll();
+          maybeSyncPushSubscription();
+          openPendingTicketIfAny();
         }
 
         if (state.currentUser) {
@@ -1478,12 +2083,12 @@
       }
     }
 
-    // Queue POST writes with retry so concurrent creates/updates from many staff don't collide
     const writeQueue = [];
     let isProcessingQueue = false;
 
     function pushToGoogleSheet(payload) {
       if (!APPS_SCRIPT_URL) return Promise.resolve(null);
+      if (!state.auth) return Promise.resolve(null);
       return new Promise(resolve => {
         writeQueue.push({ payload, resolve, attempts: 0 });
         drainWriteQueue();
@@ -1499,13 +2104,20 @@
         try {
           const res = await fetch(APPS_SCRIPT_URL, {
             method: "POST",
-            body: JSON.stringify({
-              spreadsheetId: SPREADSHEET_ID,
-              ticketsGid: TICKETS_GID,
-              ...item.payload
-            })
+            body: JSON.stringify({ auth: state.auth, ...item.payload })
           });
           const json = await res.json().catch(() => null);
+          if (json && json.error === "BUSY" && item.attempts < 4) {
+            item.attempts += 1;
+            writeQueue.unshift(item);
+            await new Promise(r => setTimeout(r, 700 * item.attempts));
+            continue;
+          }
+          if (json && json.error === "AUTH") {
+            item.resolve(json);
+            handleLogout("Session expired. Please sign in again.");
+            continue;
+          }
           item.resolve(json);
         } catch (err) {
           if (item.attempts < 2) {
@@ -1532,49 +2144,89 @@
       if (e.key === "Enter") handleLogin();
     });
 
-    function handleLogin() {
+    let loginInFlight = false;
+    let lastPingAt = 0;
+
+    function pingServerForLoginBadge() {
+      const now = Date.now();
+      if (now - lastPingAt < 30000) return;
+      lastPingAt = now;
+      const loginPill = document.getElementById("loginSyncBadge");
+      fetch(`${APPS_SCRIPT_URL}?action=ping&_t=${now}`)
+        .then(r => r.json())
+        .then(j => {
+          if (!loginPill) return;
+          loginPill.className = "sync-pill";
+          loginPill.textContent = j && j.ok ? "● Server online" : "● Server error";
+        })
+        .catch(() => {
+          if (!loginPill) return;
+          loginPill.className = "sync-pill error";
+          loginPill.textContent = "● Offline";
+        });
+    }
+
+    function showLoginError(msg) {
+      const errEl = document.getElementById("loginError");
+      errEl.textContent = msg;
+      errEl.style.display = "block";
+    }
+
+    async function handleLogin() {
+      if (loginInFlight) return;
       const uid = document.getElementById("userIdInput").value.trim();
       const pin = document.getElementById("pinInput").value.trim();
-      const errEl = document.getElementById("loginError");
 
       if (!uid || !pin) {
-        errEl.textContent = "Please enter both User ID and PIN / password.";
-        errEl.style.display = "block";
+        showLoginError("Please enter both User ID and PIN / password.");
         return;
       }
 
-      const userById = state.users.find(
-        u => String(u.UserID || "").trim().toLowerCase() === uid.toLowerCase()
-      );
+      const btn = document.getElementById("loginBtn");
+      loginInFlight = true;
+      btn.disabled = true;
+      btn.textContent = "Signing in...";
+      let res = null;
+      try {
+        const r = await fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({ action: "login", userId: uid, pin: pin })
+        });
+        res = await r.json();
+      } catch (e) {
+        res = null;
+      }
+      loginInFlight = false;
+      btn.disabled = false;
+      btn.textContent = "Sign In";
 
-      if (!userById) {
-        errEl.textContent = `User "${uid}" not found.`;
-        errEl.style.display = "block";
+      if (!res) {
+        showLoginError("Cannot reach the server. Check your connection and try again.");
+        return;
+      }
+      if (!res.ok) {
+        const msgs = {
+          USER_NOT_FOUND: `User "${uid}" not found.`,
+          BAD_PIN: "Invalid PIN / password for this User ID.",
+          INACTIVE: "This user account is inactive.",
+          LOCKED: "Too many wrong attempts. Please try again in 15 minutes.",
+          MISSING: "Please enter both User ID and PIN / password."
+        };
+        showLoginError(msgs[res.error] || res.error || "Sign in failed.");
         return;
       }
 
-      const storedPin = extractCredentialValue(userById);
-      if (!storedPin || storedPin !== pin) {
-        errEl.textContent = "Invalid PIN / password for this User ID.";
-        errEl.style.display = "block";
+      document.getElementById("loginError").style.display = "none";
+      const user = normalizeUserRecord(res.user);
+      state.auth = { userId: user.UserID, token: res.token };
+
+      if (isFirstLoginRequired(user)) {
+        state.pendingFirstLoginUser = user;
+        state.pendingPin = pin;
+        openForceChangeView(user);
         return;
       }
-
-      if (!isUserActive(userById)) {
-        errEl.textContent = "This user account is inactive.";
-        errEl.style.display = "block";
-        return;
-      }
-
-      errEl.style.display = "none";
-
-      if (isFirstLoginRequired(userById)) {
-        state.pendingFirstLoginUser = userById;
-        openForceChangeView(userById);
-        return;
-      }
-
-      completeSignIn(userById);
+      completeSignIn(user);
     }
 
     function openForceChangeView(user) {
@@ -1602,6 +2254,8 @@
 
     document.getElementById("cancelFirstLoginBtn").addEventListener("click", () => {
       state.pendingFirstLoginUser = null;
+      state.pendingPin = "";
+      state.auth = null;
       document.getElementById("forceChangeCard").classList.add("hidden");
       document.getElementById("loginCard").classList.remove("hidden");
       document.getElementById("pinInput").value = "";
@@ -1609,61 +2263,100 @@
 
     document.getElementById("saveFirstPassBtn").addEventListener("click", async () => {
       const user = state.pendingFirstLoginUser;
-      if (!user) return;
+      if (!user || !state.auth) return;
 
       const pw1 = document.getElementById("newPassInput").value.trim();
       const pw2 = document.getElementById("confirmPassInput").value.trim();
       const errEl = document.getElementById("forceChangeError");
+      const fail = msg => { errEl.textContent = msg; errEl.style.display = "block"; };
 
       if (!isPasswordValid(pw1)) {
-        errEl.textContent = "Password must be at least 8 characters with uppercase, lowercase, number, and special character.";
-        errEl.style.display = "block";
+        fail("Password must be at least 8 characters with uppercase, lowercase, number, and special character.");
         return;
       }
-
-      if (pw1 === extractCredentialValue(user)) {
-        errEl.textContent = "New password must be different from your current password.";
-        errEl.style.display = "block";
+      if (pw1 === state.pendingPin) {
+        fail("New password must be different from your current password.");
         return;
       }
-
       if (pw1 !== pw2) {
-        errEl.textContent = "Confirm password does not match.";
-        errEl.style.display = "block";
+        fail("Confirm password does not match.");
         return;
       }
 
       errEl.style.display = "none";
-      const targetUser = state.users.find(u => String(u.UserID).toLowerCase() === String(user.UserID).toLowerCase()) || user;
-      targetUser.PinCode = pw1;
-      targetUser.PasswordChanged = true;
-      saveState();
-
-      await pushToGoogleSheet({
+      const saveBtn = document.getElementById("saveFirstPassBtn");
+      saveBtn.disabled = true;
+      const res = await pushToGoogleSheet({
         action: "updateUserPassword",
-        userId: targetUser.UserID,
-        newPassword: pw1,
-        passwordChanged: true
+        currentPassword: state.pendingPin,
+        newPassword: pw1
       });
+      saveBtn.disabled = false;
 
+      if (!res || !res.ok) {
+        const msgs = {
+          BAD_PIN: "Your current PIN no longer matches. Please sign out and sign in again.",
+          WEAK_PASSWORD: "Password must be at least 8 characters with uppercase, lowercase, number, and special character.",
+          SAME_PASSWORD: "New password must be different from your current password."
+        };
+        fail((res && msgs[res.error]) || "Could not save the new password. Please try again.");
+        return;
+      }
+
+      state.auth = { userId: state.auth.userId, token: res.token };
+      user.PasswordChanged = true;
       state.pendingFirstLoginUser = null;
+      state.pendingPin = "";
       document.getElementById("forceChangeCard").classList.add("hidden");
       document.getElementById("loginCard").classList.remove("hidden");
-      completeSignIn(targetUser);
+      completeSignIn(user);
     });
+
+    function saveSession() {
+      if (!SESSION_PERSIST) return;
+      try {
+        localStorage.setItem(SESSION_KEY, JSON.stringify({ auth: state.auth, user: state.currentUser }));
+      } catch (e) {}
+    }
+
+    function restoreSession() {
+      if (!SESSION_PERSIST) return false;
+      try {
+        const raw = localStorage.getItem(SESSION_KEY);
+        if (!raw) return false;
+        const s = JSON.parse(raw);
+        if (!s || !s.auth || !s.auth.token || !s.user) return false;
+        state.auth = s.auth;
+        state.currentUser = normalizeUserRecord(s.user);
+        showApp();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
 
     function completeSignIn(user) {
       state.currentUser = user;
-      if (user.PropertyID && user.PropertyID !== "ALL") {
+      saveSession();
+      const activeProps = state.properties.filter(isPropertyActive);
+      if (user.PropertyID && user.PropertyID !== "ALL" && activeProps.some(p => p.PropertyID === user.PropertyID)) {
         state.selectedProperty = user.PropertyID;
+      } else if (activeProps.length) {
+        state.selectedProperty = activeProps[0].PropertyID;
       }
       showApp();
     }
 
     function handleLogout(reasonMsg = "") {
+      const oldAuth = state.auth;
+      if (oldAuth) unlinkPushFromThisDevice(oldAuth);
       state.currentUser = null;
+      state.auth = null;
       state.pendingFirstLoginUser = null;
-      localStorage.removeItem("sarafa_user_v7");
+      state.pendingPin = "";
+      state.pushActive = null;
+      state.pushSynced = false;
+      try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
       document.getElementById("pinInput").value = "";
       document.getElementById("forceChangeCard").classList.add("hidden");
       document.getElementById("loginCard").classList.remove("hidden");
@@ -1676,6 +2369,7 @@
       }
       document.getElementById("appShell").classList.add("hidden");
       document.getElementById("loginScreen").classList.remove("hidden");
+      updateNotifButtonUI();
     }
 
     document.getElementById("logoutBtn").addEventListener("click", () => handleLogout(""));
@@ -1683,34 +2377,40 @@
     function showApp() {
       document.getElementById("loginScreen").classList.add("hidden");
       document.getElementById("appShell").classList.remove("hidden");
-      // Strictly display FullName and Department only
       document.getElementById("currentUserName").textContent = cleanFullNameOnly(state.currentUser.FullName, state.currentUser.UserID);
       document.getElementById("currentUserDept").textContent = formatDeptLabel(state.currentUser.Department);
+      updateNotifButtonUI();
       evaluateEscalations();
       renderAll();
+      openPendingTicketIfAny();
       syncWithGoogleSheet(true, true);
     }
 
     // =========================================================================
-    // RENDER CONTROLS & FILTERS (4 STATUSES: New | On process | Escalated | Closed)
+    // RENDER CONTROLS, TILES, PROPERTY DROPDOWN & FILTERS
     // =========================================================================
     function renderAll() {
       if (!state.currentUser) return;
       document.getElementById("currentUserName").textContent = cleanFullNameOnly(state.currentUser.FullName, state.currentUser.UserID);
       document.getElementById("currentUserDept").textContent = formatDeptLabel(state.currentUser.Department);
+      updateNotifButtonUI();
       renderProperties();
+      renderDeptTiles();
       renderStatusPills();
       renderDeptPills();
       renderTickets();
-      populateCreateDepts();
+      populateCreatePropertyAndDepts();
     }
 
     function renderProperties() {
       const sel = document.getElementById("propertySelect");
-      const activeProps = state.properties.filter(p => String(p.Active).toUpperCase() !== "FALSE");
+      const activeProps = state.properties.filter(isPropertyActive);
+      if (activeProps.length && !activeProps.some(p => p.PropertyID === state.selectedProperty)) {
+        state.selectedProperty = activeProps[0].PropertyID;
+      }
       sel.innerHTML = activeProps.map(p => {
         const label = p.Location ? `${p.PropertyName} (${p.Location})` : p.PropertyName;
-        return `<option value="${p.PropertyID}" ${p.PropertyID === state.selectedProperty ? "selected" : ""}>${escapeHtml(label)}</option>`;
+        return `<option value="${escapeAttr(p.PropertyID)}" ${p.PropertyID === state.selectedProperty ? "selected" : ""}>${escapeHtml(label)}</option>`;
       }).join("");
     }
 
@@ -1721,6 +2421,43 @@
 
     function getPropertyTickets() {
       return state.tickets.filter(t => !state.selectedProperty || t.PropertyID === state.selectedProperty);
+    }
+
+    function renderDeptTiles() {
+      const grid = document.getElementById("deptTilesGrid");
+      const propTickets = getPropertyTickets();
+      const activePropTickets = propTickets.filter(t => normalizeStatus(t.Status) !== "Closed");
+      const depts = discoverAllDepartments();
+
+      const allTile = `
+        <div class="dept-tile ${state.selectedDept === "ALL" ? "active" : ""}" onclick="setDeptFilter('ALL')">
+          <div class="dept-tile-top">
+            <span class="dept-tile-name">ALL DEPTS</span>
+            <span class="dept-tile-count">${activePropTickets.length}</span>
+          </div>
+          <span class="dept-tile-sub">Open / Escalated</span>
+        </div>
+      `;
+
+      const deptTiles = depts.map(d => {
+        const k = deptKey(d);
+        const dt = propTickets.filter(t => deptKey(t.Department) === k);
+        const openCount = dt.filter(t => normalizeStatus(t.Status) !== "Closed").length;
+        const escCount = dt.filter(t => normalizeStatus(t.Status) === "Escalated").length;
+        const staffCount = getStaffByDepartment(d).length;
+        const isSelected = deptKey(state.selectedDept) === k;
+        return `
+          <div class="dept-tile ${isSelected ? "active" : ""}" onclick="setDeptFilter('${escapeJsArg(d)}')">
+            <div class="dept-tile-top">
+              <span class="dept-tile-name">${escapeHtml(formatDeptLabel(d))}</span>
+              <span class="dept-tile-count">${openCount}</span>
+            </div>
+            <span class="dept-tile-sub">${escCount > 0 ? `${escCount} Escalated` : `${staffCount} Staff • Total ${dt.length}`}</span>
+          </div>
+        `;
+      }).join("");
+
+      grid.innerHTML = allTile + deptTiles;
     }
 
     function renderStatusPills() {
@@ -1767,12 +2504,13 @@
       document.getElementById("deptFilterGroup").innerHTML = depts.map(d => {
         const count = d === "ALL"
           ? scopedTickets.length
-          : scopedTickets.filter(t => normalizeDept(t.Department) === d).length;
+          : scopedTickets.filter(t => deptKey(t.Department) === deptKey(d)).length;
+        const isAct = d === "ALL" ? state.selectedDept === "ALL" : deptKey(state.selectedDept) === deptKey(d);
         const label = d === "ALL" ? "All Departments" : formatDeptLabel(d);
         return `
           <button type="button"
-            class="nav-pill ${state.selectedDept === d ? "active" : ""}"
-            onclick="setDeptFilter('${escapeAttr(d)}')">
+            class="nav-pill ${isAct ? "active" : ""}"
+            onclick="setDeptFilter('${escapeJsArg(d)}')">
             <span>${escapeHtml(label)}</span>
             <span class="count-badge">${count}</span>
           </button>
@@ -1806,7 +2544,7 @@
       }
 
       if (state.selectedDept !== "ALL") {
-        list = list.filter(t => normalizeDept(t.Department) === state.selectedDept);
+        list = list.filter(t => deptKey(t.Department) === deptKey(state.selectedDept));
       }
 
       if (state.selectedPriority === "PRIORITY") {
@@ -1844,9 +2582,9 @@
         const escLv = normalizeRoleLevel(t.EscalationLevel);
 
         return `
-          <article class="ticket-card ${prioFlag ? "is-priority" : ""} ${isEsc ? "is-escalated" : ""}" onclick="openDetailModal('${t.TicketID}')">
+          <article class="ticket-card ${prioFlag ? "is-priority" : ""} ${isEsc ? "is-escalated" : ""}" onclick="openDetailModal('${escapeJsArg(t.TicketID)}')">
             <div class="card-top">
-              <span class="ticket-id">${t.TicketID} • ${createdTime}</span>
+              <span class="ticket-id">${escapeHtml(t.TicketID)} • ${createdTime}</span>
               <div class="badge-row">
                 ${prioFlag ? `<span class="badge badge-priority-flag">★ PRIORITY</span>` : ""}
                 <span class="badge badge-dept">${escapeHtml(deptLabel)}</span>
@@ -1876,14 +2614,53 @@
     }
 
     function getStaffByDepartment(dept) {
-      const targetDept = normalizeDept(dept);
+      const targetKey = deptKey(dept);
       return state.users.filter(u => {
         if (!isUserActive(u)) return false;
-        const uDept = normalizeDept(u.Department);
-        if (targetDept === "ALL") return true;
-        return uDept === targetDept || uDept === "ALL";
+        const uKey = deptKey(u.Department);
+        if (targetKey === "ALL") return true;
+        return uKey === targetKey || uKey === "ALL";
       });
     }
+
+    // =========================================================================
+    // CUSTOMIZE MODAL
+    // =========================================================================
+    document.getElementById("openCustomModalBtn").addEventListener("click", () => {
+      document.getElementById("customPropName").value = "";
+      document.getElementById("customPropCode").value = "";
+      document.getElementById("customDeptCode").value = "";
+      document.getElementById("customReqItem").value = "";
+      document.getElementById("customModal").classList.add("open");
+    });
+
+    document.getElementById("btnAddProperty").addEventListener("click", () => {
+      const name = document.getElementById("customPropName").value.trim();
+      const codeRaw = document.getElementById("customPropCode").value.trim();
+      if (!name) return;
+      const pid = codeRaw || name.toUpperCase().replace(/[^A-Z0-9]+/g, "-");
+      if (!state.properties.some(p => p.PropertyID === pid)) {
+        state.properties.push({ PropertyID: pid, PropertyName: name, Location: "", Active: true });
+      }
+      state.selectedProperty = pid;
+      saveState();
+      renderAll();
+      closeModal("customModal");
+    });
+
+    document.getElementById("btnAddDeptReq").addEventListener("click", () => {
+      const deptRaw = document.getElementById("customDeptCode").value.trim();
+      const reqRaw = document.getElementById("customReqItem").value.trim();
+      if (!deptRaw) return;
+      const dLabel = normalizeDept(deptRaw);
+      if (!state.requirements[dLabel]) state.requirements[dLabel] = [];
+      if (reqRaw && !state.requirements[dLabel].includes(reqRaw)) {
+        state.requirements[dLabel].push(reqRaw);
+      }
+      saveState();
+      renderAll();
+      closeModal("customModal");
+    });
 
     // =========================================================================
     // CREATE TICKET MODAL
@@ -1891,18 +2668,25 @@
     document.getElementById("openCreateBtn").addEventListener("click", () => {
       document.getElementById("createTicketForm").reset();
       clearPhotoSelection();
-      populateCreateDepts();
+      populateCreatePropertyAndDepts();
       populateCreateAssignees();
       document.getElementById("createModal").classList.add("open");
     });
 
-    function populateCreateDepts() {
+    function populateCreatePropertyAndDepts() {
+      const propSel = document.getElementById("createProperty");
+      const activeProps = state.properties.filter(isPropertyActive);
+      propSel.innerHTML = activeProps.map(p => {
+        const label = p.Location ? `${p.PropertyName} (${p.Location})` : p.PropertyName;
+        return `<option value="${escapeAttr(p.PropertyID)}" ${p.PropertyID === state.selectedProperty ? "selected" : ""}>${escapeHtml(label)}</option>`;
+      }).join("");
+
       const sel = document.getElementById("createDept");
-      const currentVal = normalizeDept(sel.value);
+      const currentVal = sel.value;
       const list = discoverAllDepartments();
 
       sel.innerHTML = list.map(d => `<option value="${escapeAttr(d)}">${escapeHtml(formatDeptLabel(d))}</option>`).join("");
-      if (currentVal && list.includes(currentVal)) {
+      if (currentVal && list.some(d => deptKey(d) === deptKey(currentVal))) {
         sel.value = currentVal;
       } else {
         sel.value = list[0] || "FO";
@@ -1910,10 +2694,10 @@
     }
 
     function populateCreateAssignees() {
-      const dept = normalizeDept(document.getElementById("createDept").value);
+      const dept = document.getElementById("createDept").value;
       const staffList = getStaffByDepartment(dept);
       const sel = document.getElementById("createAssignee");
-      sel.innerHTML = `<option value="">-- Unassigned --</option>` + staffList.map(u => {
+      sel.innerHTML = `<option value="">-- All ${escapeHtml(formatDeptLabel(dept))} Staff --</option>` + staffList.map(u => {
         const nameOnly = cleanFullNameOnly(u.FullName, u.UserID);
         return `<option value="${escapeAttr(nameOnly)}">${escapeHtml(nameOnly)} (${formatDeptLabel(u.Department)})</option>`;
       }).join("");
@@ -1925,7 +2709,6 @@
       populateCreateAssignees();
     });
 
-    // Photo Upload Picker & Compression
     const photoInput = document.getElementById("createPhotoInput");
     document.getElementById("btnPickPhoto").addEventListener("click", () => photoInput.click());
     document.getElementById("btnRemovePhoto").addEventListener("click", clearPhotoSelection);
@@ -1980,20 +2763,21 @@
       reader.readAsDataURL(file);
     }
 
-    // Room Searchable Filter
     const roomInput = document.getElementById("roomSearchInput");
     const roomDropdown = document.getElementById("roomDropdown");
 
     function renderRoomDropdown(query) {
       const q = String(query || "").trim().toLowerCase();
-      const propRooms = state.rooms.filter(r => !state.selectedProperty || r.PropertyID === state.selectedProperty || !r.PropertyID);
-      const matches = propRooms.filter(r => String(r.RoomNumber).toLowerCase().includes(q));
+      const targetProp = document.getElementById("createProperty").value || state.selectedProperty;
+      const propRooms = state.rooms.filter(r => !r.PropertyID || r.PropertyID === targetProp);
+      const sourceRooms = propRooms.length ? propRooms : state.rooms;
+      const matches = sourceRooms.filter(r => String(r.RoomNumber).toLowerCase().includes(q));
 
       if (!matches.length) {
-        roomDropdown.innerHTML = `<div class="autocomplete-empty">No matching rooms found</div>`;
+        roomDropdown.innerHTML = `<div class="autocomplete-empty">No matching rooms found (custom room allowed)</div>`;
       } else {
         roomDropdown.innerHTML = matches.slice(0, 40).map(r => `
-          <div class="autocomplete-item" onmousedown="selectRoom('${escapeAttr(r.RoomNumber)}')">
+          <div class="autocomplete-item" onmousedown="selectRoom('${escapeJsArg(r.RoomNumber)}')">
             <span><strong>Room ${escapeHtml(r.RoomNumber)}</strong></span>
             <span style="font-size: 11px; color: var(--muted);">${escapeHtml(r.RoomType || "")} ${r.BuildingFloor ? "• " + escapeHtml(r.BuildingFloor) : ""}</span>
           </div>
@@ -2012,23 +2796,23 @@
       autoFillTitle();
     }
 
-    // Requirement Searchable Filter
     const reqInput = document.getElementById("reqSearchInput");
     const reqDropdown = document.getElementById("reqDropdown");
 
     function renderRequirementDropdown(query) {
       const dept = normalizeDept(document.getElementById("createDept").value);
-      const list = state.requirements[dept] || [];
+      const matchedKey = Object.keys(state.requirements).find(k => deptKey(k) === deptKey(dept));
+      const list = matchedKey ? state.requirements[matchedKey] : [];
       const q = String(query || "").trim().toLowerCase();
       const matches = list.filter(item => String(item).toLowerCase().includes(q));
 
       if (!matches.length) {
-        reqDropdown.innerHTML = `<div class="autocomplete-empty">No preset requirements for ${escapeHtml(dept)} (custom text allowed)</div>`;
+        reqDropdown.innerHTML = `<div class="autocomplete-empty">No preset requirements for ${escapeHtml(formatDeptLabel(dept))} (custom text allowed)</div>`;
       } else {
         reqDropdown.innerHTML = matches.map(item => `
-          <div class="autocomplete-item" onmousedown="selectRequirement('${escapeAttr(item)}')">
+          <div class="autocomplete-item" onmousedown="selectRequirement('${escapeJsArg(item)}')">
             <span><strong>${escapeHtml(item)}</strong></span>
-            <span style="font-size: 11px; color: var(--muted);">${escapeHtml(dept)}</span>
+            <span style="font-size: 11px; color: var(--muted);">${escapeHtml(formatDeptLabel(dept))}</span>
           </div>
         `).join("");
       }
@@ -2058,6 +2842,8 @@
 
     document.getElementById("createTicketForm").addEventListener("submit", async e => {
       e.preventDefault();
+
+      const propId = document.getElementById("createProperty").value || state.selectedProperty;
       const dept = normalizeDept(document.getElementById("createDept").value);
       const assignedTo = cleanFullNameOnly(document.getElementById("createAssignee").value.trim(), "");
       const isPriority = document.getElementById("createPriorityCheck").checked;
@@ -2070,12 +2856,17 @@
 
       const now = new Date();
       const due = new Date(now.getTime() + 15 * 60000);
-      const ticketId = "TK-" + Math.floor(1000 + Math.random() * 9000);
+      const ticketId = "TK-" + Math.floor(100000 + Math.random() * 900000);
       const creatorName = cleanFullNameOnly(state.currentUser.FullName, state.currentUser.UserID);
+
+      const targetStaff = getStaffByDepartment(dept).map(u => cleanFullNameOnly(u.FullName, u.UserID));
+      const notifyRecipients = assignedTo ? [assignedTo] : targetStaff;
+
+      state.selectedProperty = propId;
 
       const newTicket = {
         TicketID: ticketId,
-        PropertyID: state.selectedProperty,
+        PropertyID: propId,
         RoomNumber: roomNum,
         LocationArea: "Room " + roomNum,
         Category: category,
@@ -2102,7 +2893,7 @@
         SenderName: creatorName,
         SenderRole: state.currentUser.Role,
         MessageType: "SYSTEM",
-        Content: `Created (${isPriority ? "Priority" : "Standard"}) for ${dept}${assignedTo ? " • Assigned: " + assignedTo : ""}.`,
+        Content: `Notified ${formatDeptLabel(dept)} staff (${notifyRecipients.length}): ${notifyRecipients.join(", ") || "Dept"}.`,
         AttachmentURL: photoData,
         Timestamp: now.toISOString()
       };
@@ -2111,13 +2902,16 @@
       state.messages.push(sysMsg);
       saveState();
       renderAll();
+      triggerDepartmentNotification(newTicket, sysMsg.Content);
       clearPhotoSelection();
       closeModal("createModal");
 
       const res = await pushToGoogleSheet({
         action: "createTicket",
-        ticket: newTicket,
+        ticket: { ...newTicket, AttachmentURL: "" },
         message: sysMsg,
+        notifyDepartment: dept,
+        notifyRecipients: notifyRecipients,
         photoBase64: photoData,
         photoFileName: photoName
       });
@@ -2131,7 +2925,7 @@
     });
 
     // =========================================================================
-    // TICKET DETAIL MODAL (Shows & toggles Priority, Accept -> On process -> Closed)
+    // TICKET DETAIL MODAL
     // =========================================================================
     function openDetailModal(ticketId) {
       state.activeTicketId = ticketId;
@@ -2175,7 +2969,6 @@
         btnClose.classList.remove("hidden");
         btnClose.disabled = false;
       } else {
-        // "New" or "Escalated"
         btnAccept.classList.remove("hidden");
         btnClose.classList.remove("hidden");
         btnClose.disabled = false;
@@ -2269,7 +3062,7 @@
         SenderRole: state.currentUser.Role,
         MessageType: "SYSTEM",
         Content: selectedStaff
-          ? `${actorName} assigned to ${selectedStaff} (${formatDeptLabel(t.Department)}).`
+          ? `Notified ${selectedStaff} (${formatDeptLabel(t.Department)}) — assigned by ${actorName}.`
           : `${actorName} cleared assignee.`,
         AttachmentURL: "",
         Timestamp: now
@@ -2278,11 +3071,14 @@
       state.messages.push(sysMsg);
       saveState();
       renderAll();
+      if (selectedStaff) triggerDepartmentNotification(t, sysMsg.Content);
       openDetailModal(t.TicketID);
 
       await pushToGoogleSheet({
         action: "assignTicket",
         ticket: t,
+        notifyDepartment: t.Department,
+        notifyRecipients: selectedStaff ? [selectedStaff] : [],
         message: sysMsg
       });
     });
@@ -2405,8 +3201,15 @@
         .replace(/"/g, "&quot;");
     }
 
+    // for value="..." / src="..." attributes
     function escapeAttr(str) {
-      return String(str || "").replace(/'/g, "\\'");
+      return escapeHtml(str);
+    }
+
+    // for a string argument inside an inline onclick="fn('...')" handler
+    function escapeJsArg(str) {
+      return escapeHtml(String(str === undefined || str === null ? "" : str)
+        .replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/[\r\n]+/g, " "));
     }
 
     document.getElementById("userIdInput").addEventListener("focus", () => {
@@ -2418,9 +3221,11 @@
       }
     });
 
-    // Boot: Always start on login screen, run escalation check & fast auto-sync
     initState();
-    evaluateEscalations();
+    registerServiceWorker();
+    captureDeepLink();
+    updateInstallHint();
+    if (!restoreSession()) pingServerForLoginBadge();
     syncWithGoogleSheet(true, true);
     setInterval(() => {
       syncWithGoogleSheet(true, true);
