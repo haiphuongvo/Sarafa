@@ -1,10 +1,10 @@
-/* SARAFA service worker (V11)
+/* SARAFA service worker (V12)
  * - receives Web Push messages and shows system notifications
  * - opens the right ticket when a notification is tapped
  * - keeps a small offline copy of the app shell (network first, so updates always win)
  * Must sit in the same folder as index.html (https://haiphuongvo.github.io/Sarafa/sw.js).
  */
-const CACHE = "sarafa-shell-v11";
+const CACHE = "sarafa-shell-v12";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {

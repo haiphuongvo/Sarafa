@@ -821,28 +821,43 @@
 
     .hidden { display: none !important; }
 
-    /* V11: pinned filter bar + footer */
+    /* V12: compact pinned bar (Status / Dept / Search+Filter) + side drawer */
     .pinbar {
       position: sticky; top: 0; z-index: 30;
       background: var(--surface); border-bottom: 1px solid var(--border);
-      padding: calc(env(safe-area-inset-top, 0px) + 8px) 14px 8px;
-      display: flex; flex-direction: column; gap: 6px;
+      padding: calc(env(safe-area-inset-top, 0px) + 6px) 10px 7px;
+      display: flex; flex-direction: column; gap: 5px;
       box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
     }
-    .pinbar .filter-row { flex-wrap: nowrap; gap: 8px; }
-    .pinbar .filter-label { min-width: 0; width: 78px; flex: 0 0 78px; font-size: 11px; }
-    .pinbar .pill-group {
-      flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
-      scrollbar-width: none; padding: 2px 2px; flex: 1 1 auto; min-width: 0;
+    .pinbar .filter-row { flex-wrap: nowrap; gap: 6px; align-items: center; }
+    .pinbar .filter-label { min-width: 0; width: 36px; flex: 0 0 36px; font-size: 9.5px; letter-spacing: 0.02em; line-height: 1.1; }
+    .pinbar .pill-group { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; gap: 4px; }
+    .pinbar .nav-pill { height: 28px; padding: 0 7px; border-radius: 8px; font-size: 12px; gap: 4px; flex: 1 1 auto; justify-content: center; border-width: 1.2px; }
+    .pinbar .nav-pill .count-badge { min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; }
+    .pin-controls { display: flex; align-items: center; gap: 6px; }
+    .menu-btn {
+      position: relative; flex: 0 0 38px; width: 38px; height: 38px; border-radius: 10px;
+      border: 1.5px solid var(--border); background: var(--surface); color: var(--text);
+      font-size: 19px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
     }
-    .pinbar .pill-group::-webkit-scrollbar { display: none; }
-    .pinbar .nav-pill { flex: 0 0 auto; height: 34px; padding: 0 12px; font-size: 13px; }
-    .app-foot {
-      margin-top: 22px; padding: 14px; border: 1px solid var(--border); border-radius: 14px;
-      background: var(--surface); display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
-      justify-content: space-between;
+    .menu-dot { position: absolute; top: 5px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--danger); border: 2px solid var(--surface); box-sizing: content-box; }
+    .pin-controls .input { flex: 1 1 auto; min-width: 0; height: 38px; padding: 0 12px; font-size: 14px; }
+    .pin-controls .select { flex: 0 0 auto; width: auto; max-width: 128px; height: 38px; padding: 0 8px; font-size: 12.5px; font-weight: 600; }
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 54; opacity: 0; visibility: hidden; transition: opacity .2s ease, visibility .2s; }
+    .drawer-backdrop.open { opacity: 1; visibility: visible; }
+    .side-drawer {
+      position: fixed; top: 0; bottom: 0; left: 0; width: min(310px, 86vw); z-index: 55;
+      background: var(--surface); border-right: 1px solid var(--border); box-shadow: 6px 0 24px rgba(15, 23, 42, 0.18);
+      transform: translateX(-102%); visibility: hidden; transition: transform .22s ease, visibility .22s;
+      display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top, 0px) + 12px) 16px 16px; overflow-y: auto;
     }
-    .app-foot-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .side-drawer.open { transform: translateX(0); visibility: visible; }
+    .drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .drawer-head h2 { margin: 0; font-size: 19px; font-weight: 800; color: var(--primary); letter-spacing: -0.02em; }
+    .drawer-section { border-top: 1px solid var(--border); padding: 14px 0; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+    .drawer-title { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .drawer-hint { font-size: 12.5px; color: var(--muted); margin: 0; }
+    .drawer-spacer { flex: 1 1 auto; }
   </style>
 </head>
 <body>
@@ -911,10 +926,44 @@
         <div id="statusFilterGroup" class="pill-group"></div>
       </div>
       <div class="filter-row">
-        <span class="filter-label">Department</span>
+        <span class="filter-label">Dept</span>
         <div id="deptFilterGroup" class="pill-group"></div>
       </div>
+      <div class="pin-controls">
+        <button id="menuBtn" class="menu-btn" type="button" aria-label="Menu" aria-controls="sideDrawer" aria-expanded="false">☰<span id="menuDot" class="menu-dot hidden"></span></button>
+        <input id="searchInput" class="input" type="text" placeholder="Search room, requirement, title..." />
+        <select id="priorityFilter" class="select" aria-label="Filter requests">
+          <option value="ALL">All Requests</option>
+          <option value="PRIORITY">Priority Only</option>
+          <option value="STANDARD">Standard Only</option>
+        </select>
+      </div>
     </div>
+
+    <div id="drawerBackdrop" class="drawer-backdrop"></div>
+    <aside id="sideDrawer" class="side-drawer" aria-hidden="true">
+      <div class="drawer-head">
+        <h2>SARAFA</h2>
+        <button id="drawerCloseBtn" class="close-x" type="button" aria-label="Close menu">✕</button>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-title">Account</div>
+        <div class="user-chip">
+          <span id="currentUserName">Full Name</span>
+          <span id="currentUserDept" class="dept-tag">FO</span>
+        </div>
+        <span id="syncStatus" class="sync-pill">● Auto-sync</span>
+      </div>
+      <div class="drawer-section">
+        <div class="drawer-title">Notifications</div>
+        <p class="drawer-hint">New requests for your department, tasks assigned to you, status changes and comments. Tap again once it is on to send a test.</p>
+        <button id="notifToggleBtn" class="notif-pill" type="button">🔔 Notifications</button>
+      </div>
+      <div class="drawer-spacer"></div>
+      <div class="drawer-section">
+        <button id="logoutBtn" class="btn" type="button">Sign Out</button>
+      </div>
+    </aside>
 
     <main class="container">
       <!-- Push notification prompt (shown until alerts are enabled on this device) -->
@@ -930,35 +979,8 @@
       </section>
 
       
-      <div class="controls-bar">
-        <div class="search-box">
-          <input id="searchInput" class="input" type="text" placeholder="Search room, ticket ID, requirement, or title..." />
-        </div>
-        <div style="display: flex; gap: 8px; align-items: center;">
-          <select id="priorityFilter" class="select" style="width: auto; height: 38px; font-size: 13px; font-weight: 600;">
-            <option value="ALL">All Requests</option>
-            <option value="PRIORITY">★ Priority Only</option>
-            <option value="STANDARD">Standard Only</option>
-          </select>
-        </div>
-      </div>
-
       <!-- Ticket List -->
       <div id="ticketGrid" class="ticket-grid"></div>
-
-      <footer class="app-foot">
-        <div class="app-foot-group">
-          <div class="user-chip">
-            <span id="currentUserName">Full Name</span>
-            <span id="currentUserDept" class="dept-tag">FO</span>
-          </div>
-          <span id="syncStatus" class="sync-pill">● Auto-sync</span>
-        </div>
-        <div class="app-foot-group">
-          <button id="notifToggleBtn" class="notif-pill" type="button" title="Phone notifications (tap again to send a test)">🔔 Notifications</button>
-          <button id="logoutBtn" class="btn" type="button">Sign Out</button>
-        </div>
-      </footer>
     </main>
 
     <!-- Bottom-Right Floating Create Request Button -->
@@ -1057,7 +1079,7 @@
       </div>
 
       <div id="assignSection" class="assign-box">
-        <label class="form-label" for="detailAssigneeSelect" style="margin: 0; white-space: nowrap;">Assign Staff:</label>
+        <label class="form-label" for="detailAssigneeSelect" style="margin: 0; white-space: nowrap;">Assign to:</label>
         <select id="detailAssigneeSelect" class="select" style="flex: 1; min-width: 170px; height: 36px; padding: 0 10px; font-size: 13px;"></select>
         <button id="btnSaveAssignee" class="btn btn-primary" type="button">Assign</button>
       </div>
@@ -1538,6 +1560,11 @@
           btn.textContent = `🔔 Enable notifications${tag}`;
         }
       }
+      const needsAction = !PUSH_SUPPORTED
+        ? (IS_IOS && !isStandaloneHomeScreen())
+        : (Notification.permission === "default" || Notification.permission === "denied" || (Notification.permission === "granted" && state.pushActive === false));
+      const dot = document.getElementById("menuDot");
+      if (dot) dot.classList.toggle("hidden", !(state.currentUser && needsAction));
       updatePushPrompt();
       updateInstallHint();
     }
@@ -1667,7 +1694,23 @@
       openDetailModal(t.TicketID);
     }
 
-document.getElementById("notifToggleBtn").addEventListener("click", onNotifButtonClick);
+    function openDrawer() {
+      document.getElementById("sideDrawer").classList.add("open");
+      document.getElementById("drawerBackdrop").classList.add("open");
+      document.getElementById("sideDrawer").setAttribute("aria-hidden", "false");
+      document.getElementById("menuBtn").setAttribute("aria-expanded", "true");
+    }
+    function closeDrawer() {
+      document.getElementById("sideDrawer").classList.remove("open");
+      document.getElementById("drawerBackdrop").classList.remove("open");
+      document.getElementById("sideDrawer").setAttribute("aria-hidden", "true");
+      document.getElementById("menuBtn").setAttribute("aria-expanded", "false");
+    }
+    document.getElementById("menuBtn").addEventListener("click", openDrawer);
+    document.getElementById("drawerCloseBtn").addEventListener("click", closeDrawer);
+    document.getElementById("drawerBackdrop").addEventListener("click", closeDrawer);
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+    document.getElementById("notifToggleBtn").addEventListener("click", onNotifButtonClick);
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) { try { if (navigator.clearAppBadge) navigator.clearAppBadge(); } catch (e) {} }
     });
@@ -1975,6 +2018,8 @@ document.getElementById("notifToggleBtn").addEventListener("click", onNotifButto
                   triggerDepartmentNotification(t, "Assigned to you");
                 } else if (normalizeRoleLevel(t.EscalationLevel) > normalizeRoleLevel(prev.EscalationLevel) && isTicketForMyDept(t)) {
                   triggerDepartmentNotification(t, `Escalated to ${formatRoleLevel(t.EscalationLevel)}`);
+                } else if (deptKey(t.Department) !== deptKey(prev.Department) && isTicketForMyDept(t)) {
+                  triggerDepartmentNotification(t, `Transferred from ${formatDeptLabel(prev.Department)}`);
                 } else if (normalizeStatus(t.Status) !== normalizeStatus(prev.Status) && isTicketInvolvingMe(t)) {
                   notifyLocal(`${t.TicketID}:status:${normalizeStatus(t.Status)}`, `Room ${t.RoomNumber} — ${normalizeStatus(t.Status)}`, `${t.Title} (${t.TicketID})`, t.TicketID, false);
                 }
@@ -2324,7 +2369,7 @@ document.getElementById("notifToggleBtn").addEventListener("click", onNotifButto
       updateNotifButtonUI();
     }
 
-    document.getElementById("logoutBtn").addEventListener("click", () => handleLogout(""));
+    document.getElementById("logoutBtn").addEventListener("click", () => { closeDrawer(); handleLogout(""); });
 
     function showApp() {
       document.getElementById("loginScreen").classList.add("hidden");
@@ -2383,19 +2428,18 @@ document.getElementById("notifToggleBtn").addEventListener("click", onNotifButto
       };
 
       const pills = [
-        { key: "ALL_ACTIVE", label: "Active", cls: "" },
-        { key: "New", label: "New", cls: "" },
-        { key: "On process", label: "On process", cls: "" },
-        { key: "Escalated", label: "Escalated", cls: "escalated-pill" },
-        { key: "Closed", label: "Closed", cls: "closed-pill" }
+        { key: "ALL_ACTIVE", label: "Active", full: "Active (not closed)", cls: "" },
+        { key: "New", label: "New", full: "New", cls: "" },
+        { key: "On process", label: "Doing", full: "On process", cls: "" },
+        { key: "Escalated", label: "Esc", full: "Escalated", cls: "escalated-pill" },
+        { key: "Closed", label: "Closed", full: "Closed", cls: "closed-pill" }
       ];
 
       document.getElementById("statusFilterGroup").innerHTML = pills.map(s => `
-        <button type="button"
+        <button type="button" title="${s.full}" aria-label="${s.full}"
           class="nav-pill ${s.cls} ${state.selectedStatus === s.key ? "active" : ""}"
           onclick="setStatusFilter('${s.key}')">
-          <span>${s.label}</span>
-          <span class="count-badge">${counts[s.key] || 0}</span>
+          <span>${s.label}</span>${counts[s.key] ? `<span class="count-badge">${counts[s.key]}</span>` : ""}
         </button>
       `).join("");
     }
@@ -2417,13 +2461,12 @@ document.getElementById("notifToggleBtn").addEventListener("click", onNotifButto
           ? scopedTickets.length
           : scopedTickets.filter(t => deptKey(t.Department) === deptKey(d)).length;
         const isAct = d === "ALL" ? state.selectedDept === "ALL" : deptKey(state.selectedDept) === deptKey(d);
-        const label = d === "ALL" ? "All Departments" : formatDeptLabel(d);
+        const label = d === "ALL" ? "All" : formatDeptLabel(d);
         return `
-          <button type="button"
+          <button type="button" title="${d === "ALL" ? "All departments" : escapeAttr(d)}"
             class="nav-pill ${isAct ? "active" : ""}"
             onclick="setDeptFilter('${escapeJsArg(d)}')">
-            <span>${escapeHtml(label)}</span>
-            <span class="count-badge">${count}</span>
+            <span>${escapeHtml(label)}</span>${count ? `<span class="count-badge">${count}</span>` : ""}
           </button>
         `;
       }).join("");
@@ -2495,7 +2538,7 @@ document.getElementById("notifToggleBtn").addEventListener("click", onNotifButto
         return `
           <article class="ticket-card ${prioFlag ? "is-priority" : ""} ${isEsc ? "is-escalated" : ""}" onclick="openDetailModal('${escapeJsArg(t.TicketID)}')">
             <div class="card-top">
-              <span class="ticket-id">${escapeHtml(t.TicketID)} • ${createdTime}</span>
+              <span class="ticket-id">${createdTime}</span>
               <div class="badge-row">
                 ${prioFlag ? `<span class="badge badge-priority-flag">★ PRIORITY</span>` : ""}
                 <span class="badge badge-dept">${escapeHtml(deptLabel)}</span>
@@ -2801,7 +2844,7 @@ document.getElementById("notifToggleBtn").addEventListener("click", onNotifButto
       const isPrio = isTicketPriority(t);
       const escLv = normalizeRoleLevel(t.EscalationLevel);
 
-      document.getElementById("detailIdBadge").textContent = `${t.TicketID} • ${formatDeptLabel(t.Department)}`;
+      document.getElementById("detailIdBadge").textContent = formatDeptLabel(t.Department);
       document.getElementById("detailTitle").textContent = t.Title;
 
       const statusBadge = document.getElementById("detailStatusBadge");
@@ -2844,10 +2887,15 @@ document.getElementById("notifToggleBtn").addEventListener("click", onNotifButto
       const btnSaveAssign = document.getElementById("btnSaveAssignee");
       const currentAssignedClean = cleanFullNameOnly(t.AssignedTo, "");
 
-      assignSel.innerHTML = `<option value="">-- Unassigned --</option>` + deptStaff.map(u => {
-        const nameOnly = cleanFullNameOnly(u.FullName, u.UserID);
-        return `<option value="${escapeAttr(nameOnly)}" ${nameOnly === currentAssignedClean ? "selected" : ""}>${escapeHtml(nameOnly)} (${formatDeptLabel(u.Department)})</option>`;
-      }).join("");
+      const otherDepts = discoverAllDepartments().filter(d => deptKey(d) !== deptKey(t.Department));
+      assignSel.innerHTML =
+        `<option value="">-- Unassigned --</option>` +
+        `<optgroup label="People in ${escapeAttr(formatDeptLabel(t.Department))}">` + deptStaff.map(u => {
+          const nameOnly = cleanFullNameOnly(u.FullName, u.UserID);
+          return `<option value="u:${escapeAttr(nameOnly)}" ${nameOnly === currentAssignedClean ? "selected" : ""}>${escapeHtml(nameOnly)}</option>`;
+        }).join("") + `</optgroup>` +
+        (otherDepts.length ? `<optgroup label="Transfer to department">` + otherDepts.map(d =>
+          `<option value="d:${escapeAttr(d)}">→ ${escapeHtml(formatDeptLabel(d))} department</option>`).join("") + `</optgroup>` : "");
       assignSel.disabled = st === "Closed";
       btnSaveAssign.disabled = st === "Closed";
 
@@ -2913,8 +2961,13 @@ document.getElementById("notifToggleBtn").addEventListener("click", onNotifButto
       const t = state.tickets.find(item => item.TicketID === state.activeTicketId);
       if (!t || normalizeStatus(t.Status) === "Closed") return;
 
-      const selectedStaff = cleanFullNameOnly(document.getElementById("detailAssigneeSelect").value.trim(), "");
+      const rawChoice = document.getElementById("detailAssigneeSelect").value.trim();
+      const transferTo = rawChoice.startsWith("d:") ? normalizeDept(rawChoice.slice(2)) : "";
+      const selectedStaff = rawChoice.startsWith("u:") ? cleanFullNameOnly(rawChoice.slice(2), "") : "";
       const now = new Date().toISOString();
+      const fromDept = t.Department;
+      if (transferTo && deptKey(transferTo) !== deptKey(fromDept)) t.Department = transferTo;
+      const transferred = Boolean(transferTo) && deptKey(t.Department) === deptKey(transferTo) && deptKey(fromDept) !== deptKey(transferTo);
       t.AssignedTo = selectedStaff;
       t.UpdatedAt = now;
 
@@ -2926,9 +2979,11 @@ document.getElementById("notifToggleBtn").addEventListener("click", onNotifButto
         SenderName: actorName,
         SenderRole: state.currentUser.Role,
         MessageType: "SYSTEM",
-        Content: selectedStaff
-          ? `Notified ${selectedStaff} (${formatDeptLabel(t.Department)}) — assigned by ${actorName}.`
-          : `${actorName} cleared assignee.`,
+        Content: transferred
+          ? `${actorName} transferred this request from ${formatDeptLabel(fromDept)} to ${formatDeptLabel(t.Department)}.`
+          : selectedStaff
+            ? `Notified ${selectedStaff} (${formatDeptLabel(t.Department)}) — assigned by ${actorName}.`
+            : `${actorName} cleared assignee.`,
         AttachmentURL: "",
         Timestamp: now
       };
@@ -2943,7 +2998,7 @@ document.getElementById("notifToggleBtn").addEventListener("click", onNotifButto
         action: "assignTicket",
         ticket: t,
         notifyDepartment: t.Department,
-        notifyRecipients: selectedStaff ? [selectedStaff] : [],
+        notifyRecipients: selectedStaff ? [selectedStaff] : (transferred ? getStaffByDepartment(t.Department).map(u => cleanFullNameOnly(u.FullName, u.UserID)) : []),
         message: sysMsg
       });
     });
